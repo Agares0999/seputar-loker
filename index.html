@@ -224,6 +224,18 @@
 .peta-btn { display: block; text-align: center; background: #e8f4ff; color: #0b5cad; border: 1px solid #b6d8f5; border-radius: 8px; padding: 10px; margin: 10px 0; text-decoration: none; font-weight: bold; }
 .pg-info { background: #eefaf7; border: 1px solid #bfeadf; border-radius: 8px; padding: 10px; margin: 6px 0; font-size: 13px; }
 .shift-in .hapus { flex: 0 0 auto; background: white; color: #c0392b; border: 1px solid #e7b4ad; padding: 6px 10px; }
+
+.ds-job { border: 1px solid #dce2eb; border-radius: 10px; padding: 12px; margin: 10px 0; }
+.ds-meta { font-size: 13px; color: #5d6b82; margin: 4px 0; }
+.ds-aksi button { margin: 4px 6px 0 0; padding: 6px 12px; }
+.ds-badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #e8f4ee; color: #1a7f4b; }
+.ds-badge.sembunyi { background: #f0f0f0; color: #777; }
+.ds-badge.diterima { background: #e8f4ee; color: #1a7f4b; }
+.ds-badge.ditolak { background: #fdeceb; color: #c0392b; }
+.ds-ap { border-top: 1px solid #e6ebf2; padding: 10px 0; font-size: 14px; }
+.ds-ap div { margin: 3px 0; }
+.ds-ap .terima { background: #1a7f4b; color: #fff; }
+.ds-ap .tolak, .ds-aksi .hapus-job { background: #fff; color: #c0392b; border: 1px solid #e7b4ad; }
 </style>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   </head>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   <body>
@@ -233,6 +245,7 @@
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       <nav>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           <a href="#lowongan">Lowongan</a>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               <a href="#tentang">Tentang</a>
+<a href="#" id="dasborLink" style="display:none" onclick="bukaDasbor(); return false;">Dasbor</a>
 <a href="#" id="pasangLink" style="display:none" onclick="bukaPasang(); return false;">Pasang lowongan</a>
 <span class="usertag" id="userTag"></span>
 <a href="#" id="authLink" onclick="authKlik(); return false;">Masuk</a>
@@ -426,6 +439,14 @@
 <button id="pgKirim" style="width:100%" onclick="kirimPasang()">Pasang lowongan</button>
 <div class="lamar-status" id="pgStatus"></div>
 </div>
+</div>
+</div>
+<div class="modal" id="dasborModal" onclick="if (event.target.id === 'dasborModal') tutupDasbor()">
+<div class="modal-content">
+<button class="close" onclick="tutupDasbor()">Tutup</button>
+<h2>Dasbor pemberi kerja</h2>
+<div class="lamar-status" id="dsStatus"></div>
+<div id="dasborIsi"></div>
 </div>
 </div>
 <footer>
@@ -781,7 +802,7 @@ async function muatLowongan() {
   if (!sb) return;
   try {
     const { data, error } = await sb.from("lowongan").select("*").order("created_at", { ascending: false }).limit(200);
-    if (error || !Array.isArray(data) || !data.length) return;
+    if (error || !Array.isArray(data)) return;
     const baru = data.map(function (r) {
       return {
         id: r.id,
@@ -1110,6 +1131,95 @@ const _updateAuthUI0 = updateAuthUI;
 updateAuthUI = function () {
   _updateAuthUI0();
   const l = document.getElementById("pasangLink");
+  if (l) l.style.display = (sesi && profil && profil.role === "pemberi_kerja") ? "" : "none";
+};
+updateAuthUI();
+
+// ===== DASBOR PEMBERI KERJA =====
+let dasborData = { jobs: [], pelamar: [] }, dsTerbuka = null;
+function dsStatus(t, ok) { const el = document.getElementById("dsStatus"); el.textContent = t; el.className = "lamar-status " + (ok ? "ok" : "err"); }
+function bukaDasbor() {
+  if (!sb || !sesi || !(profil && profil.role === "pemberi_kerja")) return;
+  dsStatus("", true);
+  document.getElementById("dasborModal").classList.add("show");
+  muatDasbor();
+}
+function tutupDasbor() { document.getElementById("dasborModal").classList.remove("show"); }
+async function muatDasbor() {
+  const isi = document.getElementById("dasborIsi");
+  isi.innerHTML = "<p>Memuat...</p>";
+  try {
+    const a = await sb.from("jobs").select("id,title,company,location,needed,status,created_at").eq("employer_id", sesi.user.id).order("created_at", { ascending: false });
+    const b = await sb.from("pelamar_saya").select("*").order("created_at", { ascending: false });
+    if (a.error || b.error) throw new Error("muat");
+    dasborData.jobs = a.data || []; dasborData.pelamar = b.data || [];
+    renderDasbor();
+  } catch (e) { isi.innerHTML = "<p>Gagal memuat data. Coba lagi sebentar.</p>"; }
+}
+function skillTeks(s) {
+  if (!Array.isArray(s) || !s.length) return "-";
+  return s.map(function (k) {
+    const n = Math.max(0, Math.min(5, Number(k && k.bintang) || 0));
+    return esc(k && k.nama) + " " + "★".repeat(n) + "☆".repeat(5 - n) + (k && k.keterangan ? " (" + esc(k.keterangan) + ")" : "");
+  }).join("; ");
+}
+function labelStatus(s) { return s === "diterima" ? "Diterima" : s === "ditolak" ? "Ditolak" : "Menunggu"; }
+function renderDasbor() {
+  const isi = document.getElementById("dasborIsi");
+  if (!dasborData.jobs.length) { isi.innerHTML = "<p>Belum ada lowongan. Tekan Pasang lowongan untuk membuat yang pertama.</p>"; return; }
+  isi.innerHTML = dasborData.jobs.map(function (j, i) {
+    const aps = dasborData.pelamar.map(function (p, pi) { return { p: p, pi: pi }; }).filter(function (x) { return x.p.job_id === j.id; });
+    const terisi = aps.filter(function (x) { return x.p.status === "diterima"; }).length;
+    const aktif = j.status === "aktif";
+    const daftar = aps.length ? aps.map(function (x) {
+      const p = x.p, wa = String(p.whatsapp || "").replace(/\D/g, ""), wa2 = String(p.whatsapp2 || "").replace(/\D/g, "");
+      const kontak = "Email: <a href=\"mailto:" + esc(p.email_pelamar) + "\">" + esc(p.email_pelamar) + "</a>" +
+        (wa ? " · WhatsApp: <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://wa.me/" + wa + "\">" + esc(p.whatsapp) + "</a>" : " · Nomor WhatsApp tidak dibagikan pelamar, hubungi lewat email.") +
+        (wa2 ? " · Nomor kedua: " + esc(p.whatsapp2) : "");
+      return "<div class=\"ds-ap\"><div><b>" + esc(p.nama) + "</b>" + (p.panggilan ? " (" + esc(p.panggilan) + ")" : "") + " <span class=\"ds-badge " + esc(p.status) + "\">" + labelStatus(p.status) + "</span></div>" +
+        "<div>Posisi yang dilamar: " + esc(p.posisi) + "</div><div>Skill: " + skillTeks(p.skills) + "</div>" +
+        (p.alasan ? "<div>Alasan: " + esc(p.alasan) + "</div>" : "") + "<div>" + kontak + "</div><div class=\"ds-aksi\">" +
+        (p.status !== "diterima" ? "<button class=\"terima\" onclick=\"dsStatusLamaran(" + x.pi + ", 'diterima')\">Terima</button>" : "") +
+        (p.status !== "ditolak" ? "<button class=\"tolak\" onclick=\"dsStatusLamaran(" + x.pi + ", 'ditolak')\">Tolak</button>" : "") +
+        (p.status !== "dikirim" ? "<button onclick=\"dsStatusLamaran(" + x.pi + ", 'dikirim')\">Kembalikan ke Menunggu</button>" : "") + "</div></div>";
+    }).join("") : "<p>Belum ada pelamar.</p>";
+    return "<div class=\"ds-job\"><div><b>" + esc(j.title) + "</b> <span class=\"ds-badge" + (aktif ? "" : " sembunyi") + "\">" + (aktif ? "Aktif" : "Disembunyikan") + "</span></div>" +
+      "<div class=\"ds-meta\">" + esc(j.company) + " · " + esc(j.location) + " · Terisi " + terisi + " dari " + Number(j.needed) + " · " + aps.length + " lamaran</div>" +
+      "<div class=\"ds-aksi\"><button onclick=\"dsBuka(" + i + ")\">Lihat pelamar (" + aps.length + ")</button>" +
+      "<button onclick=\"dsUbahJob(" + i + ", '" + (aktif ? "disembunyikan" : "aktif") + "')\">" + (aktif ? "Sembunyikan" : "Aktifkan") + "</button>" +
+      "<button class=\"hapus-job\" onclick=\"dsHapusJob(" + i + ")\">Hapus</button></div>" +
+      "<div id=\"dsp-" + i + "\" style=\"display:" + (dsTerbuka === j.id ? "block" : "none") + "\">" + daftar + "</div></div>";
+  }).join("");
+}
+function dsBuka(i) {
+  const j = dasborData.jobs[i]; if (!j) return;
+  const el = document.getElementById("dsp-" + i), buka = el.style.display === "none";
+  el.style.display = buka ? "block" : "none"; dsTerbuka = buka ? j.id : null;
+}
+async function dsSegarkan() { await muatDasbor(); await muatLowongan(); }
+async function dsStatusLamaran(pi, status) {
+  const ap = dasborData.pelamar[pi]; if (!ap) return;
+  const r = await sb.rpc("ubah_status_lamaran", { p_id: ap.id, p_status: status });
+  if (r.error) { dsStatus(/kuota/i.test(String(r.error.message || "")) ? "Kuota sudah penuh. Tolak pelamar lain dulu atau naikkan jumlah yang dibutuhkan." : "Gagal mengubah status. Coba lagi.", false); return; }
+  dsTerbuka = ap.job_id; dsStatus("Status pelamar diperbarui.", true); await dsSegarkan();
+}
+async function dsUbahJob(i, status) {
+  const j = dasborData.jobs[i]; if (!j) return;
+  const r = await sb.from("jobs").update({ status: status }).eq("id", j.id);
+  if (r.error) { dsStatus("Gagal mengubah status lowongan. Coba lagi.", false); return; }
+  dsStatus(status === "aktif" ? "Lowongan diaktifkan kembali." : "Lowongan disembunyikan dari halaman depan.", true); await dsSegarkan();
+}
+async function dsHapusJob(i) {
+  const j = dasborData.jobs[i]; if (!j) return;
+  if (!confirm("Hapus lowongan ini beserta semua lamarannya? Ini tidak bisa dibatalkan.")) return;
+  const r = await sb.from("jobs").delete().eq("id", j.id);
+  if (r.error) { dsStatus("Gagal menghapus lowongan. Coba lagi.", false); return; }
+  dsStatus("Lowongan dihapus.", true); await dsSegarkan();
+}
+const _updateAuthUI1 = updateAuthUI;
+updateAuthUI = function () {
+  _updateAuthUI1();
+  const l = document.getElementById("dasborLink");
   if (l) l.style.display = (sesi && profil && profil.role === "pemberi_kerja") ? "" : "none";
 };
 updateAuthUI();
