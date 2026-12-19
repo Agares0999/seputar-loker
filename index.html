@@ -384,16 +384,16 @@
 <label for="pgMaps">Tautan Google Maps tempat kerja (WAJIB)</label>
 <input id="pgMaps" type="text" maxlength="500" placeholder="https://maps.app.goo.gl/..." autocomplete="off">
 <div class="pg-info">Cara: buka Google Maps, cari lokasi tempat kerja, tekan Bagikan (Share), salin tautannya, lalu tempel di atas. Pelamar memakainya untuk datang wawancara atau bekerja, dan sebagai bukti bahwa tempat ini ada.</div>
-<label for="pgProv">Provinsi (boleh kosong)</label>
+<label for="pgProv">Provinsi (WAJIB)</label>
 <input id="pgProv" type="text" maxlength="80" placeholder="Contoh: Jawa Tengah" autocomplete="off">
-<label for="pgKab">Kabupaten / Kota (boleh kosong)</label>
+<label for="pgKab">Kabupaten / Kota (WAJIB)</label>
 <input id="pgKab" type="text" maxlength="80" list="dlKab" placeholder="Ketik atau pilih" autocomplete="off">
 <datalist id="dlKab"><option value="Kota Tegal"><option value="Kabupaten Tegal"><option value="Kabupaten Brebes"><option value="Kabupaten Pemalang"><option value="Kota Pekalongan"></datalist>
-<label for="pgKec">Kecamatan (boleh kosong)</label>
+<label for="pgKec">Kecamatan (WAJIB)</label>
 <input id="pgKec" type="text" maxlength="80" placeholder="Contoh: Slawi" autocomplete="off">
 <label for="pgJalan">Jalan / alamat (boleh kosong)</label>
 <input id="pgJalan" type="text" maxlength="200" autocomplete="off">
-<label for="pgGaji">Gaji (boleh kosong)</label>
+<label for="pgGaji">Gaji (WAJIB)</label>
 <input id="pgGaji" type="text" maxlength="100" placeholder="Contoh: Rp2.000.000 - Rp2.500.000" autocomplete="off">
 <label for="pgJam">Jam kerja per hari (maksimal 9 jam)</label>
 <input id="pgJam" type="text" inputmode="numeric" maxlength="2" placeholder="Contoh: 8" autocomplete="off">
@@ -1045,6 +1045,9 @@ async function kirimPasang() {
   if (pasangSedang) return;
   if (!sb || !sesi || !(profil && profil.role === "pemberi_kerja")) { pgStatus("Masuk dulu dengan akun pemberi kerja.", false); return; }
   const v = function (id) { return document.getElementById(id).value.trim(); };
+  const WAJIB_PASANG = [["pgTitle", "Posisi"], ["pgNeeded", "Jumlah dibutuhkan"], ["pgCompany", "Nama toko/perusahaan"], ["pgKategori", "Kategori"], ["pgTipe", "Tipe kerja"], ["pgMaps", "Tautan Google Maps"], ["pgProv", "Provinsi"], ["pgKab", "Kabupaten/Kota"], ["pgKec", "Kecamatan"], ["pgGaji", "Gaji"], ["pgJam", "Jam kerja"], ["pgIstirahat", "Waktu istirahat"], ["pgDesk", "Deskripsi"]];
+  const kosong = WAJIB_PASANG.filter(function (w) { const el = document.getElementById(w[0]); const ada = el.value.trim() !== ""; el.style.borderColor = ada ? "" : "#e74c3c"; return !ada; });
+  if (kosong.length) { pgStatus("Belum diisi: " + kosong.map(function (w) { return w[1]; }).join(", ") + ".", false); return; }
   const title = v("pgTitle"), company = v("pgCompany"), kategori = v("pgKategori"), tipe = v("pgTipe"), maps = v("pgMaps");
   const prov = v("pgProv"), kab = v("pgKab"), kec = v("pgKec"), jalan = v("pgJalan");
   const gaji = v("pgGaji"), desk = v("pgDesk"), syarat = v("pgSyarat"), apply = v("pgApply"), lembur = v("pgLembur"), lemburKet = v("pgLemburKet");
