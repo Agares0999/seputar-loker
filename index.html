@@ -210,6 +210,20 @@
 .lamar-status { font-size: 14px; margin-top: 10px; }
 .lamar-status.ok { color: #1a7f4b; }
 .lamar-status.err { color: #c0392b; }
+
+.foto-toko { max-width: 100%; border-radius: 8px; margin: 10px 0; }
+.shift-list { margin: 6px 0 10px 20px; }
+.lembur-info { background: #fff8e6; border: 1px solid #f0d58c; border-radius: 8px; padding: 10px; margin: 10px 0; font-size: 14px; }
+.lembur-info.aman { background: #eefaf7; border-color: #bfeadf; }
+.shift-in { display: flex; gap: 8px; }
+.shift-in input { flex: 1; min-width: 0; }
+.lamar-form input[type=file] { width: 100%; margin: 4px 0; }
+
+.galeri { display: flex; gap: 8px; overflow-x: auto; margin: 10px 0; }
+.galeri img { height: 200px; width: auto; max-width: none; border-radius: 8px; flex: 0 0 auto; }
+.peta-btn { display: block; text-align: center; background: #e8f4ff; color: #0b5cad; border: 1px solid #b6d8f5; border-radius: 8px; padding: 10px; margin: 10px 0; text-decoration: none; font-weight: bold; }
+.pg-info { background: #eefaf7; border: 1px solid #bfeadf; border-radius: 8px; padding: 10px; margin: 6px 0; font-size: 13px; }
+.shift-in .hapus { flex: 0 0 auto; background: white; color: #c0392b; border: 1px solid #e7b4ad; padding: 6px 10px; }
 </style>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   </head>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   <body>
@@ -219,6 +233,7 @@
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       <nav>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           <a href="#lowongan">Lowongan</a>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               <a href="#tentang">Tentang</a>
+<a href="#" id="pasangLink" style="display:none" onclick="bukaPasang(); return false;">Pasang lowongan</a>
 <span class="usertag" id="userTag"></span>
 <a href="#" id="authLink" onclick="authKlik(); return false;">Masuk</a>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 </nav>
@@ -350,6 +365,69 @@
 </div>
 </div>
 </div>
+
+<div class="modal" id="pasangModal" onclick="if (event.target.id === 'pasangModal') tutupPasang()">
+<div class="modal-content">
+<button class="close" onclick="tutupPasang()">Tutup</button>
+<h2>Pasang lowongan</h2>
+<div class="lamar-form">
+<label for="pgTitle">Posisi yang dicari</label>
+<input id="pgTitle" type="text" maxlength="120" autocomplete="off" placeholder="Contoh: Kasir">
+<label for="pgNeeded">Jumlah orang yang dibutuhkan</label>
+<input id="pgNeeded" type="text" inputmode="numeric" maxlength="4" value="1" autocomplete="off">
+<label for="pgCompany">Nama toko / perusahaan</label>
+<input id="pgCompany" type="text" maxlength="120" autocomplete="off">
+<label for="pgKategori">Kategori</label>
+<select id="pgKategori"></select>
+<label for="pgTipe">Tipe kerja</label>
+<select id="pgTipe" onchange="aturShift()"></select>
+<label for="pgMaps">Tautan Google Maps tempat kerja (WAJIB)</label>
+<input id="pgMaps" type="text" maxlength="500" placeholder="https://maps.app.goo.gl/..." autocomplete="off">
+<div class="pg-info">Cara: buka Google Maps, cari lokasi tempat kerja, tekan Bagikan (Share), salin tautannya, lalu tempel di atas. Pelamar memakainya untuk datang wawancara atau bekerja, dan sebagai bukti bahwa tempat ini ada.</div>
+<label for="pgProv">Provinsi (boleh kosong)</label>
+<input id="pgProv" type="text" maxlength="80" placeholder="Contoh: Jawa Tengah" autocomplete="off">
+<label for="pgKab">Kabupaten / Kota (boleh kosong)</label>
+<input id="pgKab" type="text" maxlength="80" list="dlKab" placeholder="Ketik atau pilih" autocomplete="off">
+<datalist id="dlKab"><option value="Kota Tegal"><option value="Kabupaten Tegal"><option value="Kabupaten Brebes"><option value="Kabupaten Pemalang"><option value="Kota Pekalongan"></datalist>
+<label for="pgKec">Kecamatan (boleh kosong)</label>
+<input id="pgKec" type="text" maxlength="80" placeholder="Contoh: Slawi" autocomplete="off">
+<label for="pgJalan">Jalan / alamat (boleh kosong)</label>
+<input id="pgJalan" type="text" maxlength="200" autocomplete="off">
+<label for="pgGaji">Gaji (boleh kosong)</label>
+<input id="pgGaji" type="text" maxlength="100" placeholder="Contoh: Rp2.000.000 - Rp2.500.000" autocomplete="off">
+<label for="pgJam">Jam kerja per hari (maksimal 9 jam)</label>
+<input id="pgJam" type="text" inputmode="numeric" maxlength="2" placeholder="Contoh: 8" autocomplete="off">
+<label for="pgIstirahat">Waktu istirahat (menit)</label>
+<input id="pgIstirahat" type="text" inputmode="numeric" maxlength="3" placeholder="Contoh: 60" autocomplete="off">
+<div id="pgShiftBox" style="display:none">
+<label>Shift part time (isi nama dan jamnya sendiri)</label>
+<div id="pgShiftList"></div>
+<button type="button" class="tambah-skill" onclick="tambahShift()">+ Tambah shift</button>
+</div>
+<label for="pgLembur">Lembur</label>
+<select id="pgLembur">
+<option value="tidak_diisi">Tidak diisi</option>
+<option value="wawancara">Dibahas saat wawancara</option>
+<option value="tidak_ada">Tidak ada lembur</option>
+<option value="dibayar">Ada lembur, dibayar</option>
+<option value="tanpa_upah">Ada lembur, tidak dibayar (loyalitas)</option>
+</select>
+<label for="pgLemburKet">Keterangan lembur (boleh kosong)</label>
+<textarea id="pgLemburKet" maxlength="500" placeholder="Contoh: saat ramai bisa pulang lebih lambat."></textarea>
+<label for="pgDesk">Deskripsi pekerjaan</label>
+<textarea id="pgDesk" maxlength="4000"></textarea>
+<label for="pgSyarat">Persyaratan (boleh kosong)</label>
+<textarea id="pgSyarat" maxlength="3000"></textarea>
+<label for="pgApply">Cara melamar (boleh kosong)</label>
+<textarea id="pgApply" maxlength="500" placeholder="Contoh: Lamar lewat tombol Lamar sekarang di website ini."></textarea>
+<label for="pgFoto">Foto tempat kerja (boleh kosong, sampai 5 foto, dikecilkan otomatis)</label>
+<input id="pgFoto" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<label class="lamar-cek"><input id="pgSetuju" type="checkbox"> <span>Saya tidak akan meminta foto atau data KTP, KK, NIK, dan NPWP dari pelamar, dan keterangan di atas jujur.</span></label>
+<button id="pgKirim" style="width:100%" onclick="kirimPasang()">Pasang lowongan</button>
+<div class="lamar-status" id="pgStatus"></div>
+</div>
+</div>
+</div>
 <footer>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     <div class="logo">SEPUTAR <span>LOKER</span></div>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       <p>Informasi peluang kerja Tegal dan sekitarnya.</p>
@@ -443,7 +521,7 @@ function renderJobs() {
 (job.description || "").toLowerCase().includes(keyword) ||
 (job.requirements || "").toLowerCase().includes(keyword) ||
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            job.company.toLowerCase().includes(keyword)) &&
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               (!location || job.location === location) &&
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               (!location || cocokLokasi(job, location)) &&
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    (!category || job.category === category) &&
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        (!type || job.type === type) &&
 cocokGaji(job)
@@ -479,6 +557,7 @@ ${kuotaHTML(job)}
 ${kuotaHTML(job)}
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          <p><b>Deskripsi:</b> ${job.description}</p>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              <p><b>Persyaratan:</b> ${job.requirements}</p>
+${detailKerjaHTML(job)}
 <div class="apply-box"><b>Cara melamar:</b> ${(Number(job.needed) > 0 && Number(job.filled) >= Number(job.needed)) ? "Posisi ini sudah penuh. " : ""}${job.apply || "Kirim CV lewat kontak resmi perusahaan (email atau WhatsApp) yang tercantum di iklan aslinya."}</div>
 <p class="rating">Penilaianmu: <span id="starBox">${ratingHTML(index)}</span><br><small id="ratingNote">${ratingNote(index)}</small></p>
 <div class="safety"><b>Waspada lowongan palsu:</b> jangan transfer uang untuk melamar, jangan bagikan OTP atau data bank, dan cek kebenaran perusahaan sebelum wawancara.</div>
@@ -716,10 +795,13 @@ async function muatLowongan() {
         requirements: esc(r.requirements || "-"),
         apply: r.apply ? esc(r.apply) : "",
         needed: Number(r.needed) || 0,
-        filled: Number(r.filled) || 0
+        filled: Number(r.filled) || 0,
+foto: r.foto_url || "", jam: Number(r.jam_per_hari) || 0, istirahat: Number(r.istirahat_menit) || 0, shifts: Array.isArray(r.shifts) ? r.shifts : [], lembur: r.lembur || "tidak_ada", lemburKet: r.lembur_ket ? esc(r.lembur_ket) : "",
+fotos: Array.isArray(r.fotos) && r.fotos.length ? r.fotos : (r.foto_url ? [r.foto_url] : []), maps: r.maps_url || "", alamat: gabungAlamat(r)
       };
     });
     jobs.splice(0, jobs.length, ...baru);
+tambahPilihanLokasi();
     const lbl = document.getElementById("statLabel"); if (lbl) lbl.textContent = "Lowongan";
     renderJobs();
   } catch (e) { /* tetap pakai data contoh */ }
@@ -862,6 +944,172 @@ async function kirimLamar() {
   }
   lamarSedang = false;
 }
+
+// ===== PASANG LOWONGAN (pemberi kerja) =====
+const LEMBUR_TEKS = {
+  tidak_ada: "Tidak ada lembur.",
+  dibayar: "Lembur dapat diminta saat ramai dan dibayar sesuai ketentuan perusahaan.",
+  tanpa_upah: "Saat ramai, pekerja dapat diminta bekerja melewati jam pulang dan waktu tambahan itu tidak dibayar (disebut loyalitas). Pertimbangkan dengan baik sebelum melamar.",
+  wawancara: "Ketentuan lembur dijelaskan saat wawancara. Tanyakan langsung supaya kamu bisa memutuskan tertarik atau tidak."
+};
+const MAPS_POLA = /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|www\.google\.com\/maps|google\.com\/maps|maps\.google\.com\/)\S*$/i;
+const FOTO_AWAL = SUPABASE_URL + "/storage/v1/object/public/foto-toko/";
+function gabungAlamat(r) {
+  return [r.jalan, r.kecamatan, r.kabupaten, r.provinsi].filter(Boolean).map(function (x) { return esc(x); }).join(", ");
+}
+function cocokLokasi(job, teks) {
+  return [job.location, job.alamat].join(" ").toLowerCase().indexOf(String(teks).toLowerCase()) >= 0;
+}
+function tambahPilihanLokasi() {
+  const sel = document.getElementById("location"); if (!sel) return;
+  const ada = {}; Array.prototype.forEach.call(sel.options, function (o) { ada[o.value.toLowerCase()] = true; });
+  jobs.forEach(function (j) {
+    const t = unesc(j.location || ""); if (!t || ada[t.toLowerCase()]) return;
+    ada[t.toLowerCase()] = true;
+    const o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o);
+  });
+}
+function detailKerjaHTML(job) {
+  let h = "";
+  if (job.alamat) h += "<p><b>Alamat:</b> " + job.alamat + "</p>";
+  if (job.maps && MAPS_POLA.test(job.maps)) h += '<a class="peta-btn" target="_blank" rel="noopener noreferrer" href="' + esc(job.maps) + '">📍 Buka lokasi di Google Maps</a>';
+  const fotos = (job.fotos || []).filter(function (f) { return String(f).indexOf(FOTO_AWAL) === 0; }).slice(0, 5);
+  if (fotos.length) h += '<div class="galeri">' + fotos.map(function (f) { return '<img alt="Foto tempat kerja" src="' + esc(f) + '">'; }).join("") + "</div>";
+  const sh = (job.shifts || []).map(function (s) { return "<li>" + esc(s && s.nama) + ": " + esc(s && s.jam) + "</li>"; }).join("");
+  if (job.jam || sh) {
+    h += "<p><b>Jam kerja:</b> " + (job.jam ? "maksimal " + Number(job.jam) + " jam per hari" + (job.istirahat ? ", istirahat " + Number(job.istirahat) + " menit" : "") : "") + "</p>";
+    if (sh) h += '<ul class="shift-list">' + sh + "</ul>";
+  }
+  if (job.lembur && LEMBUR_TEKS[job.lembur]) {
+    h += '<div class="lembur-info' + (job.lembur === "tanpa_upah" ? "" : " aman") + '"><b>Lembur:</b> ' + LEMBUR_TEKS[job.lembur] + (job.lemburKet ? "<br>" + job.lemburKet : "") + "</div>";
+  }
+  return h;
+}
+function pgStatus(teks, ok) {
+  const el = document.getElementById("pgStatus");
+  el.textContent = teks; el.className = "lamar-status " + (ok ? "ok" : "err");
+}
+function isiPilihan(idTujuan, idAsal) {
+  const asal = document.getElementById(idAsal), tujuan = document.getElementById(idTujuan);
+  if (tujuan.options.length) return;
+  Array.prototype.forEach.call(asal.options, function (o) {
+    if (!o.value) return;
+    const n = document.createElement("option"); n.value = o.value; n.textContent = o.textContent; tujuan.appendChild(n);
+  });
+}
+function tambahShift() {
+  const list = document.getElementById("pgShiftList");
+  if (list.children.length >= 6) { pgStatus("Maksimal 6 shift.", false); return; }
+  const row = document.createElement("div"); row.className = "shift-in";
+  const n = list.children.length + 1;
+  row.innerHTML = '<input class="sh-n" type="text" maxlength="40" placeholder="Shift ' + n + '"><input class="sh-j" type="text" maxlength="40" placeholder="Jam, contoh 06.00-13.00"><button type="button" class="hapus" onclick="this.parentNode.remove()">Hapus</button>';
+  list.appendChild(row);
+}
+function aturShift() {
+  const part = document.getElementById("pgTipe").value === "Part Time";
+  document.getElementById("pgShiftBox").style.display = part ? "" : "none";
+  if (part && !document.getElementById("pgShiftList").children.length) tambahShift();
+}
+function bukaPasang() {
+  if (!sesi) { openAuth(); return; }
+  if (!(profil && profil.role === "pemberi_kerja")) { alert("Hanya akun pemberi kerja yang bisa memasang lowongan."); return; }
+  isiPilihan("pgKategori", "category"); isiPilihan("pgTipe", "type");
+  aturShift(); pgStatus("", true);
+  document.getElementById("pgKirim").disabled = false;
+  document.getElementById("pasangModal").classList.add("show");
+}
+function tutupPasang() { document.getElementById("pasangModal").classList.remove("show"); }
+function kecilkanFoto(file) {
+  return new Promise(function (resolve, reject) {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("foto")); };
+    img.onload = function () {
+      const maks = 1024, r = Math.min(1, maks / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      let q = 0.85;
+      (function coba() {
+        c.toBlob(function (b) {
+          if (!b) { reject(new Error("foto")); return; }
+          if (b.size > 500000 && q > 0.35) { q -= 0.15; coba(); } else resolve(b);
+        }, "image/jpeg", q);
+      })();
+    };
+    img.src = url;
+  });
+}
+let pasangSedang = false;
+async function kirimPasang() {
+  if (pasangSedang) return;
+  if (!sb || !sesi || !(profil && profil.role === "pemberi_kerja")) { pgStatus("Masuk dulu dengan akun pemberi kerja.", false); return; }
+  const v = function (id) { return document.getElementById(id).value.trim(); };
+  const title = v("pgTitle"), company = v("pgCompany"), kategori = v("pgKategori"), tipe = v("pgTipe"), maps = v("pgMaps");
+  const prov = v("pgProv"), kab = v("pgKab"), kec = v("pgKec"), jalan = v("pgJalan");
+  const gaji = v("pgGaji"), desk = v("pgDesk"), syarat = v("pgSyarat"), apply = v("pgApply"), lembur = v("pgLembur"), lemburKet = v("pgLemburKet");
+  const needed = parseInt(v("pgNeeded"), 10), jam = parseInt(v("pgJam"), 10), istirahat = parseInt(v("pgIstirahat"), 10);
+  const shifts = [];
+  if (tipe === "Part Time") {
+    Array.prototype.forEach.call(document.querySelectorAll("#pgShiftList .shift-in"), function (r, i) {
+      const n = r.querySelector(".sh-n").value.trim(), j = r.querySelector(".sh-j").value.trim();
+      if (n || j) shifts.push({ nama: n || "Shift " + (i + 1), jam: j });
+    });
+  }
+  const lokasi = kab || kec || prov || "Lihat Google Maps";
+  if (title.length < 3) { pgStatus("Isi posisi yang dicari (minimal 3 huruf).", false); return; }
+  if (company.length < 2) { pgStatus("Isi nama toko atau perusahaan.", false); return; }
+  if (!kategori || !tipe) { pgStatus("Pilih kategori dan tipe kerja.", false); return; }
+  if (!MAPS_POLA.test(maps)) { pgStatus("Tautan Google Maps wajib diisi dan harus dari Google Maps (tombol Bagikan).", false); return; }
+  if (!(needed >= 1 && needed <= 1000)) { pgStatus("Jumlah yang dibutuhkan harus 1 sampai 1000.", false); return; }
+  if (!(jam >= 1 && jam <= 9)) { pgStatus("Jam kerja per hari harus 1 sampai 9 jam (di luar istirahat).", false); return; }
+  if (!(istirahat >= 0 && istirahat <= 240)) { pgStatus("Isi waktu istirahat dalam menit (0 sampai 240).", false); return; }
+  if (!desk) { pgStatus("Isi deskripsi pekerjaan.", false); return; }
+  const berkas = Array.prototype.slice.call(document.getElementById("pgFoto").files);
+  if (berkas.length > 5) { pgStatus("Maksimal 5 foto.", false); return; }
+  if (!document.getElementById("pgSetuju").checked) { pgStatus("Centang pernyataan di bagian bawah dulu.", false); return; }
+  const gabung = [title, company, gaji, desk, syarat, apply, lemburKet, jalan, kec, kab, prov, JSON.stringify(shifts)].join(" ");
+  if (/\b(ktp|kk|nik|npwp)\b/i.test(gabung) || /\d{16}/.test(gabung.replace(/[\s.\-]/g, ""))) { pgStatus("Jangan menulis KTP, KK, NIK, NPWP, atau nomor 16 digit.", false); return; }
+  const tombol = document.getElementById("pgKirim");
+  pasangSedang = true; tombol.disabled = true; pgStatus("Mengirim...", true);
+  try {
+    const fotos = [];
+    for (let i = 0; i < berkas.length; i++) {
+      if (!/^image\/(jpeg|png|webp)$/.test(berkas[i].type)) throw { tipe: "foto", pesan: "Foto harus berformat JPG, PNG, atau WebP." };
+      let blob;
+      try { blob = await kecilkanFoto(berkas[i]); } catch (e) { throw { tipe: "foto", pesan: "Ada foto yang tidak bisa dibaca. Coba foto lain." }; }
+      const path = sesi.user.id + "/" + Date.now() + "-" + i + ".jpg";
+      const up = await sb.storage.from("foto-toko").upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw { tipe: "foto", pesan: "Foto gagal diunggah. Coba lagi atau kosongkan foto." };
+      fotos.push(FOTO_AWAL + path);
+    }
+    const { error } = await sb.from("jobs").insert({
+      employer_id: sesi.user.id, title: title, company: company, location: lokasi, category: kategori, type: tipe,
+      salary: gaji || null, description: desk, requirements: syarat || null, apply: apply || null, needed: needed,
+      foto_url: fotos[0] || null, fotos: fotos, maps_url: maps, provinsi: prov || null, kabupaten: kab || null, kecamatan: kec || null, jalan: jalan || null,
+      jam_per_hari: jam, istirahat_menit: istirahat, shifts: shifts, lembur: lembur, lembur_ket: lemburKet || null
+    });
+    if (error) throw error;
+    pgStatus("Lowongan berhasil dipasang.", true);
+    await muatLowongan();
+    setTimeout(tutupPasang, 1200);
+  } catch (e) {
+    const kode = String((e && e.code) || "");
+    let pesan = (e && e.tipe === "foto") ? e.pesan : "Lowongan gagal dipasang. Coba lagi sebentar.";
+    if (kode === "42501") pesan = "Akun ini tidak bisa memasang lowongan (hanya akun pemberi kerja).";
+    else if (kode === "23514") pesan = "Ada isian yang tidak memenuhi aturan. Jangan menulis KTP, KK, NIK, NPWP, dan cek tautan Google Maps serta panjang teks.";
+    pgStatus(pesan, false);
+    tombol.disabled = false;
+  }
+  pasangSedang = false;
+}
+const _updateAuthUI0 = updateAuthUI;
+updateAuthUI = function () {
+  _updateAuthUI0();
+  const l = document.getElementById("pasangLink");
+  if (l) l.style.display = (sesi && profil && profil.role === "pemberi_kerja") ? "" : "none";
+};
+updateAuthUI();
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>
