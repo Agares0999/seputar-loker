@@ -236,6 +236,35 @@
 .ds-ap div { margin: 3px 0; }
 .ds-ap .terima { background: #1a7f4b; color: #fff; }
 .ds-ap .tolak, .ds-aksi .hapus-job { background: #fff; color: #c0392b; border: 1px solid #e7b4ad; }
+
+.badge-notif { background: #e74c3c; color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 12px; margin-left: 4px; }
+.notif-item { border-bottom: 1px solid #e6ebf2; padding: 10px 6px; font-size: 14px; }
+.notif-item.baru { background: #f2f8ff; }
+.notif-item .waktu { font-size: 12px; color: #7a879b; }
+.notif-item button { padding: 4px 10px; margin: 6px 6px 0 0; font-size: 12px; }
+.lamar-overlay { position: fixed; inset: 0; z-index: 3000; background: #ffffff; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.lamar-overlay p { max-width: 420px; color: #475569; margin: 8px 0; }
+.spinner { width: 56px; height: 56px; border: 6px solid #dce8e4; border-top-color: #0c9c83; border-radius: 50%; animation: putar 0.9s linear infinite; }
+@keyframes putar { to { transform: rotate(360deg); } }
+.amplop-wrap { position: relative; width: 140px; height: 170px; }
+.amplop { position: absolute; left: 50%; top: 0; margin-left: -30px; font-size: 56px; line-height: 1; animation: masukKotak 1.7s ease forwards; }
+.kotak { position: absolute; left: 50%; bottom: 0; margin-left: -38px; font-size: 76px; line-height: 1; z-index: 2; animation: gelombang 1.7s ease forwards; }
+@keyframes masukKotak { 0% { transform: translateY(0) scale(1); opacity: 0; } 15% { opacity: 1; } 60% { transform: translateY(72px) scale(.85); opacity: 1; } 100% { transform: translateY(104px) scale(.45); opacity: 0; } }
+@keyframes gelombang { 0%, 55% { transform: translateY(0) scale(1); } 70% { transform: translateY(6px) scale(1.12); } 100% { transform: translateY(0) scale(1); } }
+.muncul-tunda { animation: muncul 0.5s ease 1.3s both; }
+.centang { width: 64px; height: 64px; line-height: 64px; border-radius: 50%; background: #1a7f4b; color: #fff; font-size: 36px; animation: muncul 0.4s ease; }
+@keyframes muncul { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.swal-kartu { background: #fff; border-radius: 16px; padding: 28px 24px 22px; width: min(380px, 90vw); box-shadow: 0 20px 50px rgba(0,0,0,.35); animation: swalMasuk .3s ease; }
+.swal-kartu h3 { margin: 8px 0 6px; font-size: 24px; color: #1e293b; }
+.swal-kartu p { margin: 6px 0; color: #475569; font-size: 15px; }
+.swal-kartu .swal-sisa { background: #eaf7f1; color: #1a7f4b; border-radius: 10px; padding: 8px 10px; font-weight: 600; }
+.swal-kartu .swal-ok { margin-top: 14px; padding: 10px 34px; font-size: 16px; border-radius: 8px; }
+.swal-centang { width: 84px; height: 84px; }
+.swal-lingkar { stroke: #1a7f4b; stroke-width: 3; stroke-dasharray: 151; stroke-dashoffset: 151; animation: swalGaris .6s ease forwards; }
+.swal-tik { stroke: #1a7f4b; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: swalGaris .4s ease .5s forwards; }
+@keyframes swalGaris { to { stroke-dashoffset: 0; } }
+@keyframes swalMasuk { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 </style>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   </head>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   <body>
@@ -244,7 +273,8 @@
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     <div class="logo">SEPUTAR <span>LOKER</span></div>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       <nav>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           <a href="#lowongan">Lowongan</a>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              <a href="#tentang">Tentang</a>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              <a href="tentang.html">Tentang</a>
+<a href="#" id="notifLink" style="display:none" onclick="bukaNotif(); return false;">Kotak masuk <span class="badge-notif" id="notifBadge" style="display:none">0</span></a>
 <a href="#" id="dasborLink" style="display:none" onclick="bukaDasbor(); return false;">Dasbor</a>
 <a href="#" id="pasangLink" style="display:none" onclick="bukaPasang(); return false;">Pasang lowongan</a>
 <span class="usertag" id="userTag"></span>
@@ -367,6 +397,18 @@
 <label for="lmWa2">Nomor kedua / WhatsApp Business (boleh kosong)</label>
 <input id="lmWa2" type="tel" inputmode="tel" maxlength="20" autocomplete="off">
 <label class="lamar-cek"><input id="lmBagikan" type="checkbox"> <span>Izinkan pemberi kerja melihat nomor WhatsApp saya. Kalau tidak dicentang, nomor disembunyikan dan pemberi kerja menghubungi lewat email akunmu.</span></label>
+<label for="lmLahir">Tanggal lahir (wajib)</label>
+<input id="lmLahir" type="date" min="1940-01-01" max="2015-12-31">
+<label for="lmGender">Jenis kelamin (wajib)</label>
+<select id="lmGender"><option value="">Pilih...</option><option value="laki_laki">Laki-laki</option><option value="perempuan">Perempuan</option></select>
+<label>Riwayat pendidikan (wajib, minimal satu)</label>
+<div id="lmPendList"></div>
+<button type="button" onclick="tambahPend()">+ Tambah pendidikan</button>
+<p style="font-size:13px;color:#64748b">Tanggal lahir dan pendidikan hanya terlihat oleh pemberi kerja lowongan yang kamu lamar.</p>
+<label for="lmPengalaman">Status pengalaman (wajib)</label>
+<select id="lmPengalaman" onchange="aturPengalaman()"><option value="">Pilih...</option><option value="fresh_graduate">Fresh graduate (belum pernah bekerja)</option><option value="berpengalaman">Sudah pernah bekerja</option></select>
+<div id="lmPengBox" style="display:none"><label for="lmPengKet">Pernah bekerja sebagai apa dan berapa lama? (boleh kosong)</label>
+<input id="lmPengKet" type="text" maxlength="200" placeholder="Contoh: Kasir toko, 2 tahun" autocomplete="off"></div>
 <label>Skill (minimal satu)</label>
 <div id="lmSkills"></div>
 <button type="button" class="tambah-skill" onclick="tambahSkill()">+ Tambah skill</button>
@@ -449,10 +491,19 @@
 <div id="dasborIsi"></div>
 </div>
 </div>
+<div class="modal" id="notifModal" onclick="if (event.target.id === 'notifModal') tutupNotif()">
+<div class="modal-content">
+<button class="close" onclick="tutupNotif()">Tutup</button>
+<h2>Kotak masuk</h2>
+<button onclick="tandaiBacaSemua()">Tandai semua dibaca</button>
+<div id="notifIsi"></div>
+</div>
+</div>
+<div class="lamar-overlay" id="lamarOverlay"></div>
 <footer>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     <div class="logo">SEPUTAR <span>LOKER</span></div>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       <p>Informasi peluang kerja Tegal dan sekitarnya.</p>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <small>© 2026 Seputar Loker. Versi percobaan.</small>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <small>© 2026 Seputar Loker. Versi percobaan. · <a href="tentang.html#privasi" style="color:inherit">Kebijakan privasi</a></small>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         </footer>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
@@ -937,31 +988,41 @@ async function kirimLamar() {
     lamarStatus("Jangan menulis KTP, KK, NIK, NPWP, atau angka 16 digit. Hapus dulu bagian itu.", false);
     return;
   }
+  const dataProfil = validasiProfilLamar(); if (dataProfil.err) { lamarStatus(dataProfil.err, false); return; }
+  const peng = document.getElementById("lmPengalaman").value, pengKet = document.getElementById("lmPengKet").value.trim();
+  if (!peng) { lamarStatus("Pilih status pengalaman: fresh graduate atau sudah pernah bekerja.", false); return; }
+  if (/(^|[^A-Za-z0-9_])(ktp|kk|nik|npwp)([^A-Za-z0-9_]|$)/i.test(pengKet) || /[0-9]{16}/.test(pengKet)) { lamarStatus("Jangan menulis KTP, KK, NIK, NPWP atau angka 16 digit di keterangan pengalaman.", false); return; }
   lamarSedang = true;
   const kirim = document.getElementById("lmKirim");
   kirim.disabled = true;
-  lamarStatus("Mengirim lamaran...", true);
+  lamarStatus("", true);
+  overlayLamar("loading");
+  const mulai = Date.now();
   try {
     const { error } = await sb.from("applications").insert({
       job_id: job.id, applicant_id: sesi.user.id,
       nama: nama, panggilan: panggilan || null, posisi: posisi,
       skills: skills, alasan: alasan || null,
-      whatsapp: wa, whatsapp2: wa2 || null, bagikan_wa: bagikan
+      whatsapp: wa, whatsapp2: wa2 || null, bagikan_wa: bagikan,
+      tanggal_lahir: dataProfil.lahir, gender: dataProfil.gender, pendidikan: dataProfil.pend,
+      pengalaman: peng, pengalaman_ket: peng === "berpengalaman" ? (pengKet || null) : null
     });
+    const sisa = 3000 - (Date.now() - mulai);
+    if (sisa > 0) await new Promise(function (r) { setTimeout(r, sisa); });
     if (error) {
-      const kode = String(error.code || "");
+      const kode = String(error.code || ""), msg = String(error.message || "");
+      const mb = msg.match(/batas_lamaran:(\d{4}-\d{2}-\d{2})/);
       let pesan = "Lamaran gagal dikirim. Coba lagi sebentar.";
-      if (kode === "23505") pesan = "Kamu sudah pernah melamar lowongan ini.";
+      if (mb) pesan = "Batas 3 lamaran per lowongan dalam 30 hari sudah tercapai. Kamu bisa melamar lagi mulai " + tglIndo(mb[1]) + ".";
+      else if (/sudah_diterima/.test(msg)) pesan = "Kamu sudah diterima di lowongan ini, jadi tidak perlu melamar lagi.";
       else if (kode === "42501") pesan = "Akun ini tidak bisa melamar (hanya akun pencari kerja) atau lowongan sudah tidak aktif.";
       else if (kode === "23514") pesan = "Isian ditolak. Jangan menulis KTP, KK, NIK, NPWP atau angka 16 digit.";
-      lamarStatus(pesan, false);
-      kirim.disabled = false;
+      overlayLamar(""); lamarStatus(pesan, false); kirim.disabled = false;
     } else {
-      lamarStatus("Lamaran terkirim. Pemberi kerja akan menghubungimu.", true);
+      overlayLamar("sukses"); muatNotif();
     }
   } catch (e) {
-    lamarStatus("Koneksi bermasalah. Coba lagi sebentar.", false);
-    kirim.disabled = false;
+    overlayLamar(""); lamarStatus("Koneksi bermasalah. Coba lagi sebentar.", false); kirim.disabled = false;
   }
   lamarSedang = false;
 }
@@ -1177,7 +1238,7 @@ function renderDasbor() {
         (wa ? " · WhatsApp: <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://wa.me/" + wa + "\">" + esc(p.whatsapp) + "</a>" : " · Nomor WhatsApp tidak dibagikan pelamar, hubungi lewat email.") +
         (wa2 ? " · Nomor kedua: " + esc(p.whatsapp2) : "");
       return "<div class=\"ds-ap\"><div><b>" + esc(p.nama) + "</b>" + (p.panggilan ? " (" + esc(p.panggilan) + ")" : "") + " <span class=\"ds-badge " + esc(p.status) + "\">" + labelStatus(p.status) + "</span></div>" +
-        "<div>Posisi yang dilamar: " + esc(p.posisi) + "</div><div>Skill: " + skillTeks(p.skills) + "</div>" +
+        "<div>Posisi yang dilamar: " + esc(p.posisi) + " · Dikirim: " + tglPendek(p.created_at) + "</div><div>Pengalaman: " + labelPeng(p) + "</div><div>Skill: " + skillTeks(p.skills) + "</div>" +
         (p.alasan ? "<div>Alasan: " + esc(p.alasan) + "</div>" : "") + "<div>" + kontak + "</div><div class=\"ds-aksi\">" +
         (p.status !== "diterima" ? "<button class=\"terima\" onclick=\"dsStatusLamaran(" + x.pi + ", 'diterima')\">Terima</button>" : "") +
         (p.status !== "ditolak" ? "<button class=\"tolak\" onclick=\"dsStatusLamaran(" + x.pi + ", 'ditolak')\">Tolak</button>" : "") +
@@ -1200,7 +1261,7 @@ async function dsSegarkan() { await muatDasbor(); await muatLowongan(); }
 async function dsStatusLamaran(pi, status) {
   const ap = dasborData.pelamar[pi]; if (!ap) return;
   const r = await sb.rpc("ubah_status_lamaran", { p_id: ap.id, p_status: status });
-  if (r.error) { dsStatus(/kuota/i.test(String(r.error.message || "")) ? "Kuota sudah penuh. Tolak pelamar lain dulu atau naikkan jumlah yang dibutuhkan." : "Gagal mengubah status. Coba lagi.", false); return; }
+  if (r.error) { dsStatus(/kuota/i.test(String(r.error.message || "")) ? "Kuota sudah penuh. Tolak pelamar lain dulu atau naikkan jumlah yang dibutuhkan." : (/sudah diterima/i.test(String(r.error.message || "")) ? "Pelamar ini sudah diterima di lowongan ini lewat lamaran lain." : "Gagal mengubah status. Coba lagi."), false); return; }
   dsTerbuka = ap.job_id; dsStatus("Status pelamar diperbarui.", true); await dsSegarkan();
 }
 async function dsUbahJob(i, status) {
@@ -1223,6 +1284,804 @@ updateAuthUI = function () {
   if (l) l.style.display = (sesi && profil && profil.role === "pemberi_kerja") ? "" : "none";
 };
 updateAuthUI();
+
+// ===== KOTAK MASUK, KUOTA LAMARAN, ANIMASI KIRIM =====
+const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+function tglIndo(iso) { const p = String(iso).slice(0, 10).split("-"); return Number(p[2]) + " " + BULAN[Number(p[1]) - 1] + " " + p[0]; }
+function tglPendek(iso) { const d = new Date(iso); return isNaN(d) ? "-" : d.getDate() + " " + BULAN[d.getMonth()].slice(0, 3) + " " + d.getFullYear(); }
+function waktuLalu(iso) {
+  const d = new Date(iso), s = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (isNaN(s)) return "";
+  if (s < 60) return "baru saja"; if (s < 3600) return Math.floor(s / 60) + " menit lalu";
+  if (s < 86400) return Math.floor(s / 3600) + " jam lalu"; return tglPendek(iso);
+}
+const IKON_NOTIF = { lamaran_terkirim: "📨", lamaran_diterima: "🎉", lamaran_ditolak: "💬", lamaran_baru: "🔔", kuota_terisi: "✅", lowongan_terisi: "ℹ️" };
+let notifData = [], notifTimer = null;
+function setBadgeNotif() {
+  const n = notifData.filter(function (x) { return !x.dibaca; }).length, b = document.getElementById("notifBadge");
+  if (!b) return; b.textContent = n > 99 ? "99+" : String(n); b.style.display = n ? "" : "none";
+}
+function renderNotif() {
+  const el = document.getElementById("notifIsi");
+  if (!notifData.length) { el.innerHTML = "<p>Belum ada pemberitahuan.</p>"; return; }
+  el.innerHTML = notifData.map(function (n, i) {
+    return '<div class="notif-item' + (n.dibaca ? "" : " baru") + '"><div><b>' + (IKON_NOTIF[n.jenis] || "🔔") + " " + esc(n.judul) + '</b> <span class="waktu">' + esc(waktuLalu(n.created_at)) + "</span></div><div>" + esc(n.isi) + "</div>" +
+      (n.dibaca ? "" : '<button onclick="bacaNotif(' + i + ')">Tandai dibaca</button>') + '<button onclick="hapusNotif(' + i + ')">Hapus</button></div>';
+  }).join("");
+}
+async function muatNotif() {
+  if (!sb || !sesi) return;
+  try {
+    const r = await sb.from("notifikasi").select("id,jenis,judul,isi,dibaca,created_at").order("created_at", { ascending: false }).limit(50);
+    if (r.error || !Array.isArray(r.data)) return;
+    notifData = r.data; setBadgeNotif(); renderNotif();
+  } catch (e) { /* abaikan */ }
+}
+function bukaNotif() { if (!sesi) return; document.getElementById("notifModal").classList.add("show"); renderNotif(); muatNotif(); }
+function tutupNotif() { document.getElementById("notifModal").classList.remove("show"); }
+async function bacaNotif(i) { const n = notifData[i]; if (!n) return; await sb.from("notifikasi").update({ dibaca: true }).eq("id", n.id); await muatNotif(); }
+async function hapusNotif(i) { const n = notifData[i]; if (!n) return; await sb.from("notifikasi").delete().eq("id", n.id); await muatNotif(); }
+async function tandaiBacaSemua() { await sb.from("notifikasi").update({ dibaca: true }).eq("dibaca", false); await muatNotif(); }
+const _updateAuthUI2 = updateAuthUI;
+updateAuthUI = function () {
+  _updateAuthUI2();
+  const l = document.getElementById("notifLink"); if (l) l.style.display = sesi ? "" : "none";
+  if (sesi) { if (!notifTimer) { muatNotif(); notifTimer = setInterval(muatNotif, 60000); } }
+  else if (notifTimer) { clearInterval(notifTimer); notifTimer = null; notifData = []; setBadgeNotif(); }
+};
+updateAuthUI();
+function overlayLamar(mode) {
+  const el = document.getElementById("lamarOverlay");
+  if (!mode) { el.style.display = "none"; el.innerHTML = ""; return; }
+  el.style.display = "flex";
+  el.innerHTML = mode === "loading" ? '<div class="spinner"></div><p><b>Mengirim lamaranmu...</b></p><p>Mohon tunggu sebentar.</p>' :
+    '<div class="amplop-wrap"><div class="amplop">📨</div><div class="kotak">📥</div></div><h3 class="muncul-tunda">Pesan sudah terkirim!</h3><p class="muncul-tunda">Lamaranmu sudah masuk. Tunggu konfirmasi berikutnya dalam 1 sampai 3 minggu. Kabar terbaru akan masuk ke Kotak masuk.</p><button class="muncul-tunda" onclick="overlayLamar(\'\'); tutupLamar();">Selesai</button>';
+}
+async function infoKuotaLamar(index) {
+  const job = jobs[index]; if (!sb || !sesi || !job || !job.id) return;
+  const kirim = document.getElementById("lmKirim"); if (kirim.disabled) return;
+  try {
+    const batas = new Date(Date.now() - 30 * 86400000).toISOString();
+    const r = await sb.from("applications").select("created_at").eq("job_id", job.id).eq("applicant_id", sesi.user.id).gte("created_at", batas);
+    if (r.error || !Array.isArray(r.data)) return;
+    const n = r.data.length; if (!n) return;
+    if (n >= 3) {
+      const tertua = r.data.map(function (x) { return new Date(x.created_at).getTime(); }).sort(function (a, b) { return a - b; })[0];
+      kirim.disabled = true;
+      lamarStatus("Batas 3 lamaran per lowongan dalam 30 hari sudah tercapai. Kamu bisa melamar lagi mulai " + tglIndo(new Date(tertua + 30 * 86400000).toISOString()) + ".", false);
+    } else lamarStatus("Kamu sudah melamar " + n + " kali dalam 30 hari terakhir. Sisa kesempatan: " + (3 - n) + ".", true);
+  } catch (e) { /* abaikan */ }
+}
+function aturPengalaman() { document.getElementById("lmPengBox").style.display = document.getElementById("lmPengalaman").value === "berpengalaman" ? "" : "none"; }
+function labelPeng(p) {
+  if (p.pengalaman === "fresh_graduate") return "Fresh graduate";
+  if (p.pengalaman === "berpengalaman") return "Sudah pernah bekerja" + (p.pengalaman_ket ? " (" + esc(p.pengalaman_ket) + ")" : "");
+  return "-";
+}
+const _bukaLamar0 = bukaLamar;
+bukaLamar = function (index) {
+  _bukaLamar0(index);
+  document.getElementById("lmPengalaman").value = ""; document.getElementById("lmPengKet").value = ""; aturPengalaman();
+  infoKuotaLamar(index);
+};
+
+// ===== POPUP SUKSES GAYA SWEETALERT + SISA KESEMPATAN =====
+let _idxLamarAktif = -1;
+const _bukaLamar1 = bukaLamar;
+bukaLamar = function (index) { _idxLamarAktif = index; _bukaLamar1(index); };
+const _overlayLamar1 = overlayLamar;
+overlayLamar = function (mode) {
+  if (mode === "sukses") { tampilSukses(); return; }
+  const el = document.getElementById("lamarOverlay"); if (el) el.style.background = "";
+  _overlayLamar1(mode);
+};
+async function tampilSukses() {
+  const el = document.getElementById("lamarOverlay");
+  let sisaTeks = "";
+  try {
+    const job = jobs[_idxLamarAktif];
+    if (sb && sesi && job && job.id) {
+      const batas = new Date(Date.now() - 30 * 86400000).toISOString();
+      const r = await sb.from("applications").select("created_at").eq("job_id", job.id).eq("applicant_id", sesi.user.id).gte("created_at", batas);
+      if (!r.error && Array.isArray(r.data)) {
+        const sisa = Math.max(0, 3 - r.data.length);
+        sisaTeks = sisa > 0 ? "Sisa kesempatan melamar untuk lowongan ini: " + sisa + " dari 3 (per 30 hari)." : "Kesempatan melamar untuk lowongan ini sudah habis (3 dari 3 dalam 30 hari).";
+      }
+    }
+  } catch (e) { /* abaikan */ }
+  el.style.background = "rgba(15,23,42,.55)";
+  el.style.display = "flex";
+  el.innerHTML = '<div class="swal-kartu"><svg class="swal-centang" viewBox="0 0 52 52"><circle class="swal-lingkar" cx="26" cy="26" r="24" fill="none"/><path class="swal-tik" fill="none" d="M14 27l8 8 16-17"/></svg><h3>Berhasil!</h3><p>Lamaranmu sudah terkirim. Tunggu konfirmasi dalam 1 sampai 3 minggu.</p>' + (sisaTeks ? '<p class="swal-sisa">' + sisaTeks + '</p>' : "") + '<p>Kabar terbaru akan masuk ke Kotak masuk.</p><button class="swal-ok" onclick="overlayLamar(\'\'); tutupLamar();">Oke</button></div>';
+}
+
+// ===== KOTAK MASUK BERKATEGORI, HAPUS YANG SUDAH DIBACA, BALASAN PEMBERI KERJA =====
+let notifTab = "terkirim", balasPi = -1, balasStatusBaru = "";
+const TAB_NOTIF = [
+  { k: "terkirim", t: "Lamaran dikirim", j: ["lamaran_terkirim"] },
+  { k: "diterima", t: "Lamaran diterima", j: ["lamaran_diterima"] },
+  { k: "umpan", t: "Umpan balik", j: ["lamaran_ditolak", "lowongan_terisi"] },
+  { k: "masuk", t: "Lamaran masuk", j: ["lamaran_baru", "kuota_terisi"] }
+];
+function tabNotifAda(tab) { return tab.k !== "masuk" || notifData.some(function (n) { return tab.j.indexOf(n.jenis) >= 0; }); }
+function tabAktifNotif() { return TAB_NOTIF.filter(function (t) { return t.k === notifTab; })[0]; }
+function gayaTombol(on) { return "margin:0 6px 6px 0;padding:8px 12px;border-radius:8px;border:0;cursor:pointer;" + (on ? "background:#52a592;color:#fff;" : "background:#e8edf3;color:#1e293b;"); }
+renderNotif = function () {
+  const el = document.getElementById("notifIsi");
+  const tabs = TAB_NOTIF.filter(tabNotifAda);
+  if (!tabs.some(function (t) { return t.k === notifTab; })) notifTab = tabs[0].k;
+  const aktif = tabAktifNotif();
+  const bar = tabs.map(function (t) {
+    const baru = notifData.filter(function (n) { return t.j.indexOf(n.jenis) >= 0 && !n.dibaca; }).length;
+    return '<button style="' + gayaTombol(t.k === notifTab) + '" onclick="pilihTabNotif(\'' + t.k + '\')">' + t.t + (baru ? " (" + baru + ")" : "") + "</button>";
+  }).join("");
+  const item = [];
+  notifData.forEach(function (n, i) { if (aktif.j.indexOf(n.jenis) >= 0) item.push({ n: n, i: i }); });
+  const adaDibaca = item.some(function (x) { return x.n.dibaca; }), adaBaru = item.some(function (x) { return !x.n.dibaca; });
+  const aksi = '<div style="margin:6px 0"><button style="' + gayaTombol(false) + '" onclick="tandaiBacaTab()"' + (adaBaru ? "" : " disabled") + '>Tandai semua dibaca</button><button style="' + gayaTombol(false) + '" onclick="hapusDibaca()"' + (adaDibaca ? "" : " disabled") + ">Hapus yang sudah dibaca</button></div>";
+  const daftar = item.length ? item.map(function (x) {
+    const n = x.n, i = x.i;
+    return '<div class="notif-item' + (n.dibaca ? "" : " baru") + '"><div><b>' + (IKON_NOTIF[n.jenis] || "🔔") + " " + esc(n.judul) + '</b> <span class="waktu">' + esc(waktuLalu(n.created_at)) + "</span></div><div>" + esc(n.isi) + "</div>" +
+      (n.dibaca ? "" : '<button onclick="bacaNotif(' + i + ')">Tandai dibaca</button>') + '<button onclick="hapusNotif(' + i + ')">Hapus</button></div>';
+  }).join("") : "<p>Belum ada pemberitahuan di bagian ini.</p>";
+  el.innerHTML = "<div>" + bar + "</div>" + aksi + daftar;
+};
+function pilihTabNotif(k) { notifTab = k; renderNotif(); }
+async function tandaiBacaTab() {
+  const aktif = tabAktifNotif();
+  const ids = notifData.filter(function (n) { return !n.dibaca && aktif.j.indexOf(n.jenis) >= 0; }).map(function (n) { return n.id; });
+  if (!ids.length) return;
+  await sb.from("notifikasi").update({ dibaca: true }).in("id", ids);
+  await muatNotif();
+}
+async function hapusDibaca() {
+  const aktif = tabAktifNotif();
+  const ids = notifData.filter(function (n) { return n.dibaca && aktif.j.indexOf(n.jenis) >= 0; }).map(function (n) { return n.id; });
+  if (!ids.length) return;
+  await sb.from("notifikasi").delete().in("id", ids);
+  await muatNotif();
+}
+const tombolLama = document.querySelector('#notifModal button[onclick="tandaiBacaSemua()"]'); if (tombolLama) tombolLama.style.display = "none";
+document.body.insertAdjacentHTML("beforeend", '<div class="modal" id="balasModal" onclick="if (event.target.id === \'balasModal\') tutupBalas()"><div class="modal-content"><button class="close" onclick="tutupBalas()">Tutup</button><h2 id="balasJudul"></h2><p id="balasNama"></p><label for="balasPesan" id="balasLabel"></label><textarea id="balasPesan" rows="5" maxlength="300" style="width:100%"></textarea><p id="balasStatus" style="color:#b3261e;min-height:1.2em"></p><button id="balasKirim" onclick="kirimBalas()">Kirim</button></div></div>');
+function tutupBalas() { document.getElementById("balasModal").classList.remove("show"); }
+async function kirimStatus(ap, status, pesan) {
+  const r = await sb.rpc("ubah_status_lamaran", { p_id: ap.id, p_status: status, p_pesan: pesan });
+  if (r.error) {
+    const m = String(r.error.message || "");
+    if (/kuota/i.test(m)) return "Kuota sudah penuh. Tolak pelamar lain dulu atau naikkan jumlah yang dibutuhkan.";
+    if (/pesan_wajib/.test(m)) return "Alasan penolakan wajib diisi, minimal 10 huruf.";
+    if (/sudah diterima/i.test(m)) return "Pelamar ini sudah diterima di lowongan ini lewat lamaran lain.";
+    return "Gagal mengubah status (" + String(r.error.code || "") + " " + m.slice(0, 120) + "). Kirim screenshot ini ke Claude.";
+  }
+  dsTerbuka = ap.job_id; dsStatus(status === "dikirim" ? "Status pelamar dikembalikan ke Menunggu." : "Status diperbarui dan pesanmu sudah masuk ke Kotak masuk pelamar.", true);
+  await dsSegarkan();
+  return "";
+}
+dsStatusLamaran = async function (pi, status) {
+  const ap = dasborData.pelamar[pi]; if (!ap) return;
+  if (status === "dikirim") { const e = await kirimStatus(ap, status, null); if (e) dsStatus(e, false); return; }
+  balasPi = pi; balasStatusBaru = status;
+  const tolak = status === "ditolak";
+  document.getElementById("balasJudul").textContent = tolak ? "Tolak lamaran" : "Terima lamaran";
+  document.getElementById("balasNama").textContent = "Pelamar: " + ap.nama + " (" + ap.posisi + ")";
+  document.getElementById("balasLabel").textContent = tolak ? "Alasan penolakan yang akan kamu sampaikan (wajib, minimal 10 huruf). Pelamar membacanya di Kotak masuk." : "Pesan yang akan kamu sampaikan ke pelamar (boleh kosong). Contoh: jadwal wawancara, alamat, atau apa yang perlu dibawa.";
+  const t = document.getElementById("balasPesan");
+  t.value = ""; t.placeholder = tolak ? "Contoh: Maaf, kamu belum memenuhi kriteria yang kami butuhkan." : "Contoh: Kamu kami terima. Silakan datang ke kota A untuk wawancara jam 8 pagi.";
+  document.getElementById("balasStatus").textContent = "";
+  document.getElementById("balasKirim").textContent = tolak ? "Kirim penolakan" : "Kirim penerimaan";
+  document.getElementById("balasKirim").disabled = false;
+  document.getElementById("balasModal").classList.add("show");
+};
+async function kirimBalas() {
+  const ap = dasborData.pelamar[balasPi]; if (!ap) return;
+  const pesan = document.getElementById("balasPesan").value.trim(), st = document.getElementById("balasStatus");
+  if (balasStatusBaru === "ditolak" && pesan.length < 10) { st.textContent = "Alasan penolakan wajib diisi, minimal 10 huruf."; return; }
+  const tombol = document.getElementById("balasKirim"); tombol.disabled = true; st.textContent = "";
+  const e = await kirimStatus(ap, balasStatusBaru, pesan || null);
+  if (e) { st.textContent = e; tombol.disabled = false; } else tutupBalas();
+}
+
+// ===== KOTAK MASUK GAYA X, DAN DATA DIRI PELAMAR (TANGGAL LAHIR, GENDER, PENDIDIKAN) =====
+function gayaTabX(on) { return "flex:1 0 auto;padding:12px 16px;background:none;border:0;border-bottom:3px solid " + (on ? "#52a592" : "transparent") + ";font-weight:" + (on ? "700" : "500") + ";color:" + (on ? "#0f172a" : "#64748b") + ";cursor:pointer;font-size:15px;"; }
+renderNotif = function () {
+  const el = document.getElementById("notifIsi");
+  const atas = TAB_NOTIF.filter(function (t) { return t.k !== "umpan" && tabNotifAda(t); });
+  if (notifTab !== "umpan" && !atas.some(function (t) { return t.k === notifTab; })) notifTab = atas[0].k;
+  const aktif = tabAktifNotif(), umpan = TAB_NOTIF.filter(function (t) { return t.k === "umpan"; })[0];
+  const bar = '<div style="display:flex;overflow-x:auto;border-bottom:1px solid #e2e8f0;margin-bottom:8px">' + atas.map(function (t) {
+    const baru = notifData.filter(function (n) { return t.j.indexOf(n.jenis) >= 0 && !n.dibaca; }).length;
+    return '<button style="' + gayaTabX(t.k === notifTab) + '" onclick="pilihTabNotif(\'' + t.k + '\')">' + t.t + (baru ? " (" + baru + ")" : "") + "</button>";
+  }).join("") + "</div>";
+  const item = [];
+  notifData.forEach(function (n, i) { if (aktif.j.indexOf(n.jenis) >= 0) item.push({ n: n, i: i }); });
+  const adaDibaca = item.some(function (x) { return x.n.dibaca; }), adaBaru = item.some(function (x) { return !x.n.dibaca; });
+  const baruUmpan = notifData.filter(function (n) { return umpan.j.indexOf(n.jenis) >= 0 && !n.dibaca; }).length;
+  const aksi = '<div style="margin:6px 0"><button style="' + gayaTombol(false) + '" onclick="tandaiBacaTab()"' + (adaBaru ? "" : " disabled") + '>Tandai semua dibaca</button><button style="' + gayaTombol(false) + '" onclick="hapusDibaca()"' + (adaDibaca ? "" : " disabled") + '>Hapus yang sudah dibaca</button><button style="' + gayaTombol(notifTab === "umpan") + '" onclick="pilihTabNotif(\'umpan\')">Umpan balik' + (baruUmpan ? " (" + baruUmpan + ")" : "") + "</button></div>";
+  const daftar = item.length ? item.map(function (x) {
+    const n = x.n, i = x.i;
+    return '<div class="notif-item' + (n.dibaca ? "" : " baru") + '"><div><b>' + (IKON_NOTIF[n.jenis] || "🔔") + " " + esc(n.judul) + '</b> <span class="waktu">' + esc(waktuLalu(n.created_at)) + "</span></div><div>" + esc(n.isi) + "</div>" +
+      (n.dibaca ? "" : '<button onclick="bacaNotif(' + i + ')">Tandai dibaca</button>') + '<button onclick="hapusNotif(' + i + ')">Hapus</button></div>';
+  }).join("") : "<p>Belum ada pemberitahuan di bagian ini.</p>";
+  el.innerHTML = bar + aksi + daftar;
+};
+
+const JENJANG = { tidak_sekolah: "Tidak sekolah", sertifikat: "Tidak sekolah, punya sertifikat atau kursus", sd: "SD", smp: "SMP", sma: "SMA/SMK/MA", d1: "D1", d2: "D2", d3: "D3", s1: "D4/S1", s2: "S2", s3: "S3" };
+let pendList = [];
+function pendBaru() { return { j: "", n: "", k: "", b: "" }; }
+function renderPend() {
+  const el = document.getElementById("lmPendList"); if (!el) return;
+  el.innerHTML = pendList.map(function (x, i) {
+    const opsi = '<option value="">Pilih jenjang...</option>' + Object.keys(JENJANG).map(function (k) { return '<option value="' + k + '"' + (x.j === k ? " selected" : "") + ">" + JENJANG[k] + "</option>"; }).join("");
+    const rinci = x.j && x.j !== "tidak_sekolah" ? '<input type="text" maxlength="80" placeholder="' + (x.j === "sertifikat" ? "Nama kursus atau sertifikat" : "Nama sekolah atau kampus") + '" value="' + esc(x.n) + '" oninput="pendUbah(' + i + ',\'n\',this.value)"><input type="text" maxlength="60" placeholder="Kota (boleh kosong)" value="' + esc(x.k) + '" oninput="pendUbah(' + i + ',\'k\',this.value)"><input type="text" maxlength="60" placeholder="Jurusan atau bidang (boleh kosong)" value="' + esc(x.b) + '" oninput="pendUbah(' + i + ',\'b\',this.value)">' : "";
+    return '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0"><select onchange="pendJenjang(' + i + ',this.value)">' + opsi + "</select>" + rinci + '<button type="button" onclick="hapusPend(' + i + ')">Hapus pendidikan ini</button></div>';
+  }).join("");
+}
+function pendUbah(i, f, v) { if (pendList[i]) pendList[i][f] = v; }
+function pendJenjang(i, v) { if (pendList[i]) { pendList[i].j = v; renderPend(); } }
+function tambahPend() { if (pendList.length >= 6) return; pendList.push(pendBaru()); renderPend(); }
+function hapusPend(i) { pendList.splice(i, 1); if (!pendList.length) pendList.push(pendBaru()); renderPend(); }
+function umurDari(iso) {
+  const l = new Date(iso), s = new Date(); if (isNaN(l)) return null;
+  let u = s.getFullYear() - l.getFullYear(); const m = s.getMonth() - l.getMonth();
+  if (m < 0 || (m === 0 && s.getDate() < l.getDate())) u--;
+  return u;
+}
+function validasiProfilLamar() {
+  const lahir = document.getElementById("lmLahir").value, gender = document.getElementById("lmGender").value;
+  if (!lahir) return { err: "Isi tanggal lahir." };
+  const u = umurDari(lahir);
+  if (u === null || u < 15 || u > 75) return { err: "Umur harus antara 15 sampai 75 tahun. Periksa tanggal lahirmu." };
+  if (!gender) return { err: "Pilih jenis kelamin." };
+  const pend = [];
+  for (let i = 0; i < pendList.length; i++) {
+    const x = pendList[i]; if (!x.j) continue;
+    const n = x.n.trim(), k = x.k.trim(), b = x.b.trim();
+    if (x.j !== "tidak_sekolah" && !n) return { err: "Isi nama sekolah, kampus, atau kursus untuk setiap pendidikan yang kamu pilih." };
+    if (/(^|[^A-Za-z0-9_])(ktp|kk|nik|npwp)([^A-Za-z0-9_]|$)/i.test(n + " " + k + " " + b) || /[0-9]{16}/.test(n + k + b)) return { err: "Jangan menulis KTP, KK, NIK, NPWP atau angka 16 digit di riwayat pendidikan." };
+    pend.push(x.j === "tidak_sekolah" ? { j: x.j } : { j: x.j, n: n, k: k || undefined, b: b || undefined });
+  }
+  if (!pend.length) return { err: "Isi riwayat pendidikan, minimal satu (boleh pilih Tidak sekolah)." };
+  return { lahir: lahir, gender: gender, pend: pend };
+}
+const _bukaLamar2 = bukaLamar;
+bukaLamar = function (index) {
+  _bukaLamar2(index);
+  document.getElementById("lmLahir").value = ""; document.getElementById("lmGender").value = "";
+  pendList = [pendBaru()]; renderPend();
+};
+function teksPend(x) {
+  return esc(JENJANG[x.j] || x.j || "") + (x.n ? " " + esc(x.n) : "") + (x.b ? ", jurusan " + esc(x.b) : "") + (x.k ? " (" + esc(x.k) + ")" : "");
+}
+const _labelPeng1 = labelPeng;
+labelPeng = function (p) {
+  const bagian = [];
+  if (p.tanggal_lahir) bagian.push("Umur: " + umurDari(p.tanggal_lahir) + " tahun (lahir " + tglPendek(p.tanggal_lahir) + ")");
+  if (p.gender) bagian.push("Jenis kelamin: " + (p.gender === "perempuan" ? "Perempuan" : "Laki-laki"));
+  const pend = Array.isArray(p.pendidikan) ? p.pendidikan : [];
+  if (pend.length) bagian.push("Pendidikan: " + pend.map(teksPend).join("; "));
+  return _labelPeng1(p) + bagian.map(function (b) { return "</div><div>" + b; }).join("");
+};
+
+// ===== IKON KOTAK MASUK, KOTAK MASUK PEMBERI KERJA, FILTER LAMARAN =====
+const IKON_FILTER = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6h9.1M17.4 6h3.1M3.5 12h3.1M11.4 12h9.1M3.5 18h11.1M19.4 18h1.1"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/></svg>';
+(function () {
+  const l = document.getElementById("notifLink"); if (!l) return;
+  l.setAttribute("title", "Kotak masuk"); l.setAttribute("aria-label", "Kotak masuk");
+  l.innerHTML = '<span style="position:relative;display:inline-flex;align-items:center;vertical-align:middle"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15V7.5A2.5 2.5 0 0 1 11.5 5h9A2.5 2.5 0 0 1 23 7.5V15"/><path d="M16 8.2v5.6m0 0-2.3-2.3m2.3 2.3 2.3-2.3" stroke="#6fd1bd"/><path d="M4.5 14.2 16 22.5l11.5-8.3V24a3 3 0 0 1-3 3h-17a3 3 0 0 1-3-3z"/><path d="M4.5 14.2 8.6 11.3M27.5 14.2l-4.1-2.9"/></svg><span class="badge-notif" id="notifBadge" style="display:none;position:absolute;top:-7px;right:-12px;margin:0;font-size:11px;padding:0 5px;line-height:16px">0</span></span>';
+})();
+function adalahPemberi() { return !!(profil && profil.role === "pemberi_kerja"); }
+let kotakData = [], kotakFilterBuka = false;
+let filKotak = { nama: "", gender: "", umurMin: "", umurMax: "", jenjang: "", sekolah: "", posisi: "" };
+const TAB_PEMBERI = [{ k: "masuk", t: "Lamaran masuk", s: "dikirim" }, { k: "diterima", t: "Lamaran diterima", s: "diterima" }, { k: "umpan", t: "Umpan balik", s: "ditolak" }];
+function jenisPemberi(n) { return n.jenis === "lamaran_baru" || n.jenis === "kuota_terisi"; }
+function barukah(p) { return notifData.some(function (n) { return n.jenis === "lamaran_baru" && !n.dibaca && String(n.isi).indexOf(p.nama + " melamar " + p.job_title) === 0; }); }
+function adaFilter() { const f = filKotak; return !!(f.nama || f.gender || f.umurMin !== "" || f.umurMax !== "" || f.jenjang || f.sekolah || f.posisi); }
+function lolosFilter(p) {
+  const f = filKotak, kecil = function (s) { return String(s || "").toLowerCase(); };
+  if (f.nama && kecil(p.nama + " " + (p.panggilan || "")).indexOf(kecil(f.nama)) < 0) return false;
+  if (f.gender && p.gender !== f.gender) return false;
+  const u = p.tanggal_lahir ? umurDari(p.tanggal_lahir) : null;
+  if (f.umurMin !== "" && (u === null || u < Number(f.umurMin))) return false;
+  if (f.umurMax !== "" && (u === null || u > Number(f.umurMax))) return false;
+  const pend = Array.isArray(p.pendidikan) ? p.pendidikan : [];
+  if (f.jenjang && !pend.some(function (x) { return x.j === f.jenjang; })) return false;
+  if (f.sekolah && !pend.some(function (x) { return kecil(x.n).indexOf(kecil(f.sekolah)) >= 0; })) return false;
+  if (f.posisi && kecil(p.posisi).indexOf(kecil(f.posisi)) < 0) return false;
+  return true;
+}
+function kartuPelamar(p, pi) {
+  const wa = String(p.whatsapp || "").replace(/\D/g, "");
+  const kontak = 'Email: <a href="mailto:' + esc(p.email_pelamar) + '">' + esc(p.email_pelamar) + "</a>" + (wa ? ' · WhatsApp: <a target="_blank" rel="noopener noreferrer" href="https://wa.me/' + wa + '">' + esc(p.whatsapp) + "</a>" : " · Nomor WhatsApp tidak dibagikan, hubungi lewat email.");
+  const baru = barukah(p) ? ' <span class="badge-notif" style="margin:0">Baru</span>' : "";
+  const aksi = p.status === "dikirim" ? '<button class="terima" onclick="dsStatusLamaran(' + pi + ', \'diterima\')">Terima</button><button class="tolak" onclick="dsStatusLamaran(' + pi + ', \'ditolak\')">Tolak</button>' : '<button onclick="dsStatusLamaran(' + pi + ', \'dikirim\')">Kembalikan ke Menunggu</button>';
+  const balasan = p.balasan ? "<div><b>" + (p.status === "ditolak" ? "Alasan yang kamu kirim" : "Pesan yang kamu kirim") + ":</b> " + esc(p.balasan) + "</div>" : "";
+  return '<div class="ds-ap"><div><b>' + esc(p.nama) + "</b>" + (p.panggilan ? " (" + esc(p.panggilan) + ")" : "") + baru + "</div><div>Melamar: " + esc(p.job_title) + " · Posisi: " + esc(p.posisi) + " · Dikirim: " + tglPendek(p.created_at) + "</div><div>Pengalaman: " + labelPeng(p) + "</div><div>Skill: " + skillTeks(p.skills) + "</div>" + (p.alasan ? "<div>Alasan melamar: " + esc(p.alasan) + "</div>" : "") + "<div>" + kontak + "</div>" + balasan + '<div class="ds-aksi">' + aksi + "</div></div>";
+}
+function daftarKotakHtml() {
+  const tab = TAB_PEMBERI.filter(function (t) { return t.k === notifTab; })[0];
+  const semua = []; kotakData.forEach(function (p, pi) { if (p.status === tab.s) semua.push({ p: p, pi: pi }); });
+  const tampil = semua.filter(function (x) { return lolosFilter(x.p); });
+  const info = adaFilter() ? '<p style="font-size:13px;color:#64748b">Menampilkan ' + tampil.length + " dari " + semua.length + " lamaran.</p>" : "";
+  return info + (tampil.length ? tampil.map(function (x) { return kartuPelamar(x.p, x.pi); }).join("") : "<p>" + (semua.length ? "Tidak ada lamaran yang cocok dengan filter." : "Belum ada lamaran di bagian ini.") + "</p>");
+}
+function panelFilterHtml() {
+  const f = filKotak;
+  const j = '<option value="">Semua jenjang pendidikan</option>' + Object.keys(JENJANG).map(function (k) { return '<option value="' + k + '"' + (f.jenjang === k ? " selected" : "") + ">" + JENJANG[k] + "</option>"; }).join("");
+  return '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:6px 0">' +
+    '<input type="text" placeholder="Nama pelamar" value="' + esc(f.nama) + '" oninput="ubahFilter(\'nama\', this.value)">' +
+    '<select onchange="ubahFilter(\'gender\', this.value)"><option value="">Semua jenis kelamin</option><option value="laki_laki"' + (f.gender === "laki_laki" ? " selected" : "") + '>Laki-laki</option><option value="perempuan"' + (f.gender === "perempuan" ? " selected" : "") + ">Perempuan</option></select>" +
+    '<div style="display:flex;gap:8px"><input type="number" min="15" max="75" placeholder="Umur dari" value="' + esc(f.umurMin) + '" oninput="ubahFilter(\'umurMin\', this.value)"><input type="number" min="15" max="75" placeholder="Umur sampai" value="' + esc(f.umurMax) + '" oninput="ubahFilter(\'umurMax\', this.value)"></div>' +
+    '<select onchange="ubahFilter(\'jenjang\', this.value)">' + j + "</select>" +
+    '<input type="text" placeholder="Nama sekolah atau kampus" value="' + esc(f.sekolah) + '" oninput="ubahFilter(\'sekolah\', this.value)">' +
+    '<input type="text" placeholder="Posisi yang dituju" value="' + esc(f.posisi) + '" oninput="ubahFilter(\'posisi\', this.value)">' +
+    '<button type="button" onclick="resetFilter()">Reset filter</button></div>';
+}
+function ubahFilter(k, v) { filKotak[k] = v; const el = document.getElementById("kfDaftar"); if (el) el.innerHTML = daftarKotakHtml(); }
+function resetFilter() { filKotak = { nama: "", gender: "", umurMin: "", umurMax: "", jenjang: "", sekolah: "", posisi: "" }; renderNotif(); }
+function toggleFilter() { kotakFilterBuka = !kotakFilterBuka; renderNotif(); }
+function renderKotakPemberi() {
+  const el = document.getElementById("notifIsi"), ak = document.activeElement;
+  if (ak && el.contains(ak) && /^(INPUT|SELECT)$/.test(ak.tagName)) return;
+  if (!TAB_PEMBERI.some(function (t) { return t.k === notifTab; })) notifTab = "masuk";
+  const baruMasuk = notifData.filter(function (n) { return n.jenis === "lamaran_baru" && !n.dibaca; }).length;
+  const bar = '<div style="display:flex;overflow-x:auto;border-bottom:1px solid #e2e8f0;margin-bottom:8px">' + TAB_PEMBERI.filter(function (t) { return t.k !== "umpan"; }).map(function (t) {
+    return '<button style="' + gayaTabX(t.k === notifTab) + '" onclick="pilihTabNotif(\'' + t.k + '\')">' + t.t + (t.k === "masuk" && baruMasuk ? " (" + baruMasuk + ")" : "") + "</button>";
+  }).join("") + "</div>";
+  const adaBaru = notifData.some(function (n) { return jenisPemberi(n) && !n.dibaca; }), adaDibaca = notifData.some(function (n) { return jenisPemberi(n) && n.dibaca; });
+  const aksi = '<div style="margin:6px 0"><button style="' + gayaTombol(false) + '" onclick="tandaiBacaPemberi()"' + (adaBaru ? "" : " disabled") + '>Tandai semua dibaca</button><button style="' + gayaTombol(false) + '" onclick="hapusDibacaPemberi()"' + (adaDibaca ? "" : " disabled") + '>Hapus yang sudah dibaca</button><button style="' + gayaTombol(notifTab === "umpan") + '" onclick="pilihTabNotif(\'umpan\')">Umpan balik</button><button style="' + gayaTombol(kotakFilterBuka || adaFilter()) + 'display:inline-flex;align-items:center;gap:6px" onclick="toggleFilter()" title="Filter lamaran" aria-label="Filter lamaran">' + IKON_FILTER + "Filter</button></div>";
+  el.innerHTML = bar + aksi + (kotakFilterBuka ? panelFilterHtml() : "") + '<div id="kfDaftar">' + daftarKotakHtml() + "</div>";
+}
+async function tandaiBacaPemberi() {
+  const ids = notifData.filter(function (n) { return jenisPemberi(n) && !n.dibaca; }).map(function (n) { return n.id; });
+  if (!ids.length) return;
+  await sb.from("notifikasi").update({ dibaca: true }).in("id", ids); await muatNotif();
+}
+async function hapusDibacaPemberi() {
+  const ids = notifData.filter(function (n) { return jenisPemberi(n) && n.dibaca; }).map(function (n) { return n.id; });
+  if (!ids.length) return;
+  await sb.from("notifikasi").delete().in("id", ids); await muatNotif();
+}
+async function muatKotakPemberi() {
+  if (!sb || !sesi || !adalahPemberi()) return;
+  try {
+    const r = await sb.from("pelamar_saya").select("*").order("created_at", { ascending: false });
+    if (r.error || !Array.isArray(r.data)) return;
+    kotakData = r.data; dasborData.pelamar = kotakData; renderNotif();
+  } catch (e) { /* abaikan */ }
+}
+const renderNotifPelamar = renderNotif;
+renderNotif = function () { if (adalahPemberi()) renderKotakPemberi(); else renderNotifPelamar(); };
+const _bukaNotif1 = bukaNotif;
+bukaNotif = function () { _bukaNotif1(); if (adalahPemberi()) muatKotakPemberi(); };
+const _dsSegarkan1 = dsSegarkan;
+dsSegarkan = async function () { await _dsSegarkan1(); if (adalahPemberi()) { kotakData = dasborData.pelamar; renderNotif(); } };
+
+// ===== PROFIL GAYA WHATSAPP: FOTO, LATAR, BIO, BAHASA, AKSESIBILITAS, KELUAR =====
+(function () {
+  const s = document.createElement("style");
+  s.textContent = 'html.kontras-tinggi { filter: contrast(1.3); } html.kurangi-animasi *, html.kurangi-animasi *::before, html.kurangi-animasi *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .prof-kamera { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(15,23,42,.78); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }';
+  document.head.appendChild(s);
+})();
+const AKS_KUNCI = "sl_akses";
+let aks = { ukuran: "normal", kontras: false, animasi: false };
+let profBuka = "", fotoJenis = "foto";
+try { aks = Object.assign(aks, JSON.parse(localStorage.getItem(AKS_KUNCI) || "{}")); } catch (e) { /* abaikan */ }
+function simpanAksLokal() { try { localStorage.setItem(AKS_KUNCI, JSON.stringify(aks)); } catch (e) { /* abaikan */ } }
+function terapkanAks() {
+  try { document.body.style.zoom = aks.ukuran === "besar" ? "1.15" : (aks.ukuran === "sangat" ? "1.3" : ""); } catch (e) { /* abaikan */ }
+  document.documentElement.classList.toggle("kontras-tinggi", !!aks.kontras);
+  document.documentElement.classList.toggle("kurangi-animasi", !!aks.animasi);
+}
+terapkanAks();
+loadProfil = async function () {
+  profil = null;
+  if (sb && sesi) {
+    try {
+      let r = await sb.from("profiles").select("nama, role, is_admin, bio, foto_url, latar_url, bahasa, aksesibilitas").eq("id", sesi.user.id).maybeSingle();
+      if (r.error) r = await sb.from("profiles").select("nama, role, is_admin").eq("id", sesi.user.id).maybeSingle();
+      profil = r.data || null;
+    } catch (e) { profil = null; }
+  }
+  if (profil && profil.aksesibilitas && typeof profil.aksesibilitas === "object" && Object.keys(profil.aksesibilitas).length) { aks = Object.assign(aks, profil.aksesibilitas); simpanAksLokal(); terapkanAks(); }
+  updateAuthUI();
+};
+const IK = {
+  kamera: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>',
+  orang: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>',
+  bahasa: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>',
+  akses: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.6" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v5m0 0-3 5m3-5 3 5"/></svg>',
+  info: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.4"/></svg>',
+  keluar: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg>'
+};
+const _updateAuthUI3 = updateAuthUI;
+updateAuthUI = function () {
+  _updateAuthUI3();
+  const tag = document.getElementById("userTag"), link = document.getElementById("authLink");
+  if (!tag || !link) return;
+  if (sesi) {
+    const nama = (profil && profil.nama) || (sesi.user && sesi.user.email) || "?";
+    const isi = profil && profil.foto_url ? '<img src="' + esc(profil.foto_url) + '" alt="Foto profil" style="width:100%;height:100%;object-fit:cover">' : esc(String(nama).trim().charAt(0).toUpperCase() || "?");
+    tag.innerHTML = '<button id="avatarBtn" onclick="bukaProfil()" title="Profil" aria-label="Buka profil" style="width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.7);padding:0;overflow:hidden;background:#52a592;color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">' + isi + "</button>";
+    link.style.display = "none";
+  } else { tag.textContent = ""; link.style.display = ""; }
+};
+document.body.insertAdjacentHTML("beforeend", '<div class="modal" id="profilModal" onclick="if (event.target.id === \'profilModal\') tutupProfil()"><div class="modal-content"><button class="close" onclick="tutupProfil()">Tutup</button><div id="profilIsi"></div><input type="file" id="pfFile" hidden onchange="fotoDipilih(this)"></div></div>');
+function cssUrl(u) { return "url(" + JSON.stringify(u) + ")"; }
+function barisProf(id, ikon, judul, sub, isi) {
+  return '<div style="border-top:1px solid #e2e8f0"><button style="width:100%;display:flex;gap:14px;align-items:center;text-align:left;background:none;border:0;color:inherit;padding:14px 4px;cursor:pointer" onclick="bukaBarisProf(\'' + id + '\')">' + ikon + '<span><b style="display:block">' + judul + '</b><small style="color:#64748b">' + sub + '</small></span></button><div style="display:' + (profBuka === id ? "block" : "none") + ';padding:0 4px 14px">' + isi + "</div></div>";
+}
+function renderProfil() {
+  const el = document.getElementById("profilIsi"); if (!el || !profil || !sesi) return;
+  const nama = profil.nama || sesi.user.email, peran = profil.is_admin ? "Admin" : (profil.role === "pemberi_kerja" ? "Pemberi kerja" : "Pencari kerja");
+  const latar = profil.latar_url ? "background-image:" + esc(cssUrl(profil.latar_url)) + ";" : "";
+  const foto = profil.foto_url ? '<img src="' + esc(profil.foto_url) + '" alt="Foto profil" style="width:100%;height:100%;object-fit:cover">' : esc(String(nama).trim().charAt(0).toUpperCase() || "?");
+  const kepala = '<div style="position:relative;height:150px;border-radius:12px;margin-top:8px;background:linear-gradient(120deg,#123b72,#2166ad);' + latar + 'background-size:cover;background-position:center"><button class="prof-kamera" style="position:absolute;right:10px;top:10px" onclick="pilihFoto(\'latar\')" title="Ganti foto latar" aria-label="Ganti foto latar">' + IK.kamera + '</button><div style="position:absolute;left:50%;bottom:-48px;transform:translateX(-50%);width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:#52a592;overflow:hidden;color:#fff;font-size:38px;font-weight:700;display:flex;align-items:center;justify-content:center">' + foto + '</div><button class="prof-kamera" style="position:absolute;left:calc(50% + 26px);bottom:-52px;border:3px solid #fff" onclick="pilihFoto(\'foto\')" title="Ganti foto profil" aria-label="Ganti foto profil">' + IK.kamera + "</button></div>";
+  const nm = '<div style="text-align:center;margin-top:58px"><h2 style="margin:0">' + esc(nama) + '</h2><div style="color:#64748b;font-size:14px">' + esc(peran) + " · " + esc(sesi.user.email || "") + "</div>" + (profil.bio ? '<p style="margin:8px 0">' + esc(profil.bio) + "</p>" : '<p style="margin:8px 0;color:#94a3b8">Belum ada bio. Buka Edit profil untuk menulis bio.</p>') + '<div id="pfStatus2" style="min-height:1.3em;font-size:14px"></div></div>';
+  const edit = '<label for="pfNama">Nama</label><input id="pfNama" maxlength="80" value="' + esc(profil.nama || "") + '"><label for="pfBio">Bio (maksimal 150 huruf)</label><textarea id="pfBio" rows="3" maxlength="150" style="width:100%">' + esc(profil.bio || "") + '</textarea><button onclick="simpanProfil()">Simpan</button>';
+  const bhs = '<label style="display:block;margin:6px 0"><input type="radio" name="pfBahasa" checked> Indonesia</label><label style="display:block;margin:6px 0;color:#94a3b8"><input type="radio" name="pfBahasa" disabled> English (segera hadir)</label><small style="color:#64748b">Seluruh website saat ini berbahasa Indonesia. Bahasa lain akan ditambahkan nanti.</small>';
+  const ak = '<label for="pfUkuran">Ukuran teks</label><select id="pfUkuran" onchange="ubahAks(\'ukuran\', this.value)"><option value="normal"' + (aks.ukuran === "normal" ? " selected" : "") + '>Normal</option><option value="besar"' + (aks.ukuran === "besar" ? " selected" : "") + '>Besar</option><option value="sangat"' + (aks.ukuran === "sangat" ? " selected" : "") + '>Sangat besar</option></select><label style="display:block;margin:10px 0"><input type="checkbox"' + (aks.kontras ? " checked" : "") + ' onchange="ubahAks(\'kontras\', this.checked)"> Kontras tinggi</label><label style="display:block;margin:10px 0"><input type="checkbox"' + (aks.animasi ? " checked" : "") + ' onchange="ubahAks(\'animasi\', this.checked)"> Kurangi animasi</label>';
+  el.innerHTML = kepala + nm +
+    barisProf("edit", IK.orang, "Edit profil", "Nama dan bio", edit) +
+    barisProf("bahasa", IK.bahasa, "Bahasa", "Indonesia", bhs) +
+    barisProf("akses", IK.akses, "Aksesibilitas", "Ukuran teks, kontras, animasi", ak) +
+    '<div style="border-top:1px solid #e2e8f0"><a href="tentang.html" style="display:flex;gap:14px;align-items:center;padding:14px 4px;color:inherit;text-decoration:none">' + IK.info + '<span><b style="display:block">Tentang dan kebijakan privasi</b><small style="color:#64748b">Informasi website ini</small></span></a></div>' +
+    '<div style="border-top:1px solid #e2e8f0"><button style="width:100%;display:flex;gap:14px;align-items:center;text-align:left;background:none;border:0;color:#b3261e;padding:14px 4px;cursor:pointer" onclick="keluarAkun()">' + IK.keluar + "<b>Keluar</b></button></div>";
+}
+function setProfStatus(t, ok) { const e = document.getElementById("pfStatus2"); if (e) { e.textContent = t; e.style.color = ok ? "#1a7f4b" : "#b3261e"; } }
+function bukaProfil() { if (!sesi || !profil) return; profBuka = ""; renderProfil(); document.getElementById("profilModal").classList.add("show"); }
+function tutupProfil() { document.getElementById("profilModal").classList.remove("show"); }
+function bukaBarisProf(id) { profBuka = profBuka === id ? "" : id; renderProfil(); }
+async function keluarAkun() { tutupProfil(); if (sb) await sb.auth.signOut(); }
+async function simpanProfil() {
+  const nama = document.getElementById("pfNama").value.trim(), bio = document.getElementById("pfBio").value.trim();
+  if (nama.length < 2) { setProfStatus("Nama minimal 2 huruf.", false); return; }
+  if (/(^|[^A-Za-z0-9_])(ktp|kk|nik|npwp)([^A-Za-z0-9_]|$)/i.test(bio) || /[0-9]{16}/.test(bio)) { setProfStatus("Jangan menulis KTP, KK, NIK, NPWP atau angka 16 digit di bio.", false); return; }
+  const r = await sb.from("profiles").update({ nama: nama, bio: bio || null }).eq("id", sesi.user.id);
+  if (r.error) { setProfStatus("Gagal menyimpan (" + String(r.error.code || "") + " " + String(r.error.message || "").slice(0, 100) + ").", false); return; }
+  profil.nama = nama; profil.bio = bio || null; profBuka = "";
+  renderProfil(); updateAuthUI(); setProfStatus("Profil tersimpan.", true);
+}
+function ubahAks(k, v) {
+  aks[k] = v; simpanAksLokal(); terapkanAks();
+  if (sb && sesi) { try { sb.from("profiles").update({ aksesibilitas: aks }).eq("id", sesi.user.id).then(function () {}); } catch (e) { /* abaikan */ } }
+}
+function pilihFoto(jenis) {
+  fotoJenis = jenis;
+  const f = document.getElementById("pfFile"); f.value = "";
+  f.accept = jenis === "latar" ? "image/jpeg,image/png,image/webp,image/gif" : "image/jpeg,image/png,image/webp";
+  f.click();
+}
+async function kecilkan(file, w, h) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) { bmp = await new Promise(function (res, rej) { const im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+  const sw = bmp.width, sh = bmp.height, skala = Math.max(w / sw, h / sh), cw = w / skala, ch = h / skala;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(bmp, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, w, h);
+  return await new Promise(function (res) { c.toBlob(res, "image/jpeg", 0.85); });
+}
+async function fotoDipilih(inp) {
+  const f = inp.files && inp.files[0]; if (!f || !sb || !sesi || !profil) return;
+  if (!/^image\//.test(f.type)) { setProfStatus("File harus berupa gambar.", false); return; }
+  if (f.size > 15 * 1024 * 1024) { setProfStatus("Gambar terlalu besar. Maksimal 15 MB.", false); return; }
+  const latar = fotoJenis === "latar";
+  setProfStatus("Mengunggah foto...", true);
+  try {
+    let blob, tipe = "image/jpeg", ext = "jpg";
+    if (latar && f.type === "image/gif") {
+      if (f.size > 2 * 1024 * 1024) { setProfStatus("GIF terlalu besar. Maksimal 2 MB.", false); return; }
+      blob = f; tipe = "image/gif"; ext = "gif";
+    } else blob = await kecilkan(f, latar ? 1200 : 400, latar ? 400 : 400);
+    if (!blob) throw new Error("gambar gagal diproses");
+    const kolom = latar ? "latar_url" : "foto_url", lama = profil[kolom];
+    const path = sesi.user.id + "/" + (latar ? "latar" : "foto") + "-" + Date.now() + "." + ext;
+    const up = await sb.storage.from("foto-profil").upload(path, blob, { contentType: tipe, cacheControl: "31536000" });
+    if (up.error) throw up.error;
+    const url = sb.storage.from("foto-profil").getPublicUrl(path).data.publicUrl;
+    const u = await sb.from("profiles").update({ [kolom]: url }).eq("id", sesi.user.id);
+    if (u.error) throw u.error;
+    profil[kolom] = url;
+    if (lama) { const i = lama.indexOf("/foto-profil/"); if (i >= 0) sb.storage.from("foto-profil").remove([decodeURIComponent(lama.slice(i + 13))]); }
+    renderProfil(); updateAuthUI(); setProfStatus("Foto tersimpan.", true);
+  } catch (e) { setProfStatus("Gagal mengunggah foto: " + String((e && e.message) || e).slice(0, 120), false); }
+}
+const _kartu1 = kartuPelamar;
+kartuPelamar = function (p, pi) {
+  let h = _kartu1(p, pi);
+  if (p.bio_pelamar) h = h.replace("</div><div>Melamar:", "</div><div><i>" + esc(p.bio_pelamar) + "</i></div><div>Melamar:");
+  if (p.foto_pelamar) h = h.replace('<div class="ds-ap">', '<div class="ds-ap"><img src="' + esc(p.foto_pelamar) + '" alt="Foto pelamar" style="float:right;width:56px;height:56px;border-radius:50%;object-fit:cover;margin-left:8px">');
+  return h;
+};
+updateAuthUI();
+
+// ===== MENU TENTANG PINDAH KE PROFIL + RAPIKAN EDIT PROFIL =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = 'label[for="pfNama"], label[for="pfBio"] { display: block; margin: 10px 0 4px; } #pfNama, #pfBio { display: block; width: 100%; }';
+  document.head.appendChild(c);
+})();
+function aturMenuTentang() {
+  document.querySelectorAll('nav a[href="tentang.html"]').forEach(function (a) { a.style.display = sesi ? "none" : ""; });
+}
+const _updateAuthUI4 = updateAuthUI;
+updateAuthUI = function () { _updateAuthUI4(); aturMenuTentang(); };
+updateAuthUI();
+
+// ===== PROFIL DAN PENGATURAN JADI HALAMAN TERPISAH + USERNAME =====
+const HAL_PROFIL = { "#profil": "", "#edit-profil": "edit", "#bahasa": "bahasa", "#aksesibilitas": "akses" };
+const JUDUL_PROFIL = { "": "Profil", edit: "Edit profil", bahasa: "Bahasa", akses: "Aksesibilitas" };
+let namaPengguna = null, kolomUsername = false, pemilikUsername = "";
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#profilModal { padding: 0; background: #f5f7fb; display: none; overflow-y: auto; } #profilModal.show { display: block; } #profilModal .modal-content { max-width: 850px; width: 100%; min-height: 100%; max-height: none; overflow: visible; margin: 0 auto; border-radius: 0; padding: 0 20px 40px; } #profilModal .close { display: none; } .hal-atas { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 12px; } .hal-atas button { background: none; color: #123b72; border: 0; font-size: 26px; line-height: 1; padding: 4px 10px; } .hal-atas b { font-size: 20px; } #pfUser { display: block; width: 100%; } label[for="pfUser"] { display: block; margin: 10px 0 4px; }';
+  document.head.appendChild(c);
+  const m = document.getElementById("profilModal");
+  m.removeAttribute("onclick"); m.onclick = null;
+})();
+const _renderProfil1 = renderProfil;
+renderProfil = function () {
+  _renderProfil1();
+  const el = document.getElementById("profilIsi");
+  if (!el || !profil || !sesi) return;
+  const atas = document.createElement("div");
+  atas.className = "hal-atas";
+  atas.innerHTML = '<button onclick="kembaliProfil()" aria-label="Kembali">&#8592;</button><b>' + JUDUL_PROFIL[profBuka] + "</b>";
+  if (profBuka) {
+    const tombol = el.querySelector('button[onclick="bukaBarisProf(\'' + profBuka + '\')"]');
+    const isi = tombol.nextElementSibling;
+    const status = document.createElement("div");
+    status.id = "pfStatus2"; status.style.cssText = "min-height:1.3em;font-size:14px;margin-top:8px";
+    el.innerHTML = "";
+    el.appendChild(atas); el.appendChild(isi); el.appendChild(status);
+    if (profBuka === "edit") pasangUsername();
+  } else {
+    el.insertBefore(atas, el.firstChild);
+    tulisUsername();
+  }
+};
+async function muatUsername() {
+  if (!sb || !sesi) return;
+  const id = sesi.user.id;
+  const r = await sb.from("profiles").select("username").eq("id", id).maybeSingle();
+  kolomUsername = !r.error;
+  namaPengguna = (r.data && r.data.username) || null;
+  pemilikUsername = id;
+}
+function tulisUsername() {
+  const h = document.querySelector("#profilIsi h2");
+  if (h && namaPengguna && pemilikUsername === sesi.user.id && !document.getElementById("pfAt")) {
+    h.insertAdjacentHTML("afterend", '<div id="pfAt" style="color:#0c9c83;font-weight:700">@' + esc(namaPengguna) + "</div>");
+  }
+}
+function pasangUsername() {
+  const bio = document.querySelector('label[for="pfBio"]');
+  if (!bio) return;
+  bio.insertAdjacentHTML("beforebegin", '<label for="pfUser">Username (3-20: huruf kecil, angka, titik, garis bawah)</label><input id="pfUser" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="contoh: chandra12">');
+  const i = document.getElementById("pfUser");
+  i.value = namaPengguna || "";
+  i.disabled = !kolomUsername;
+  if (!kolomUsername) i.placeholder = "Jalankan SQL username dulu";
+  i.oninput = function () { i.value = i.value.toLowerCase().replace(/^@/, "").replace(/\s/g, ""); };
+}
+const _simpanProfil1 = simpanProfil;
+simpanProfil = async function () {
+  const i = document.getElementById("pfUser");
+  if (i && kolomUsername) {
+    const u = i.value.trim();
+    if (u !== (namaPengguna || "")) {
+      if (u && !/^[a-z0-9._]{3,20}$/.test(u)) { setProfStatus("Username 3-20 karakter: huruf kecil, angka, titik, garis bawah. Tanpa spasi.", false); return; }
+      const r = await sb.from("profiles").update({ username: u || null }).eq("id", sesi.user.id);
+      if (r.error) {
+        const k = String(r.error.code || "");
+        setProfStatus(k === "23505" ? "Username @" + u + " sudah dipakai orang lain." : (k === "23514" ? "Username itu tidak boleh dipakai." : "Gagal menyimpan username (" + k + ")."), false);
+        return;
+      }
+      namaPengguna = u || null;
+    }
+  }
+  await _simpanProfil1();
+  if (!profBuka && location.hash === "#edit-profil") {
+    const pesan = document.getElementById("pfStatus2").textContent;
+    kembaliProfil();
+    setTimeout(function () { setProfStatus(pesan, true); }, 100);
+  }
+};
+async function tampilHalamanProfil() {
+  const m = document.getElementById("profilModal");
+  const kunci = location.hash;
+  if (!(kunci in HAL_PROFIL) || !sesi || !profil) {
+    m.classList.remove("show"); document.body.style.overflow = ""; return;
+  }
+  await muatUsername();
+  if (location.hash !== kunci || !sesi || !profil) return;
+  profBuka = HAL_PROFIL[kunci];
+  renderProfil();
+  m.classList.add("show"); m.scrollTop = 0; document.body.style.overflow = "hidden";
+}
+function keHalaman(h) { history.pushState({ sl: 1 }, "", h); tampilHalamanProfil(); }
+function hapusHash() { history.replaceState(null, "", location.pathname + location.search); }
+function kembaliProfil() {
+  if (history.state && history.state.sl) { history.back(); return; }
+  if (location.hash !== "#profil") history.replaceState(null, "", "#profil"); else hapusHash();
+  tampilHalamanProfil();
+}
+bukaProfil = function () { if (sesi && profil) keHalaman("#profil"); };
+bukaBarisProf = function (id) { const h = Object.keys(HAL_PROFIL).find(function (k) { return HAL_PROFIL[k] === id; }); if (h) keHalaman(h); };
+tutupProfil = function () { if (location.hash in HAL_PROFIL) hapusHash(); tampilHalamanProfil(); };
+window.addEventListener("popstate", tampilHalamanProfil);
+const _updateAuthUI5 = updateAuthUI;
+updateAuthUI = function () {
+  _updateAuthUI5();
+  const m = document.getElementById("profilModal");
+  if (sesi && profil && location.hash in HAL_PROFIL && !m.classList.contains("show")) tampilHalamanProfil();
+};
+updateAuthUI();
+
+// ===== EDIT PROFIL LENGKAP, AKUN, PRIVASI =====
+HAL_PROFIL["#akun"] = "akun"; HAL_PROFIL["#privasi"] = "privasi";
+JUDUL_PROFIL.akun = "Akun"; JUDUL_PROFIL.privasi = "Privasi";
+const HARI = ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu", "minggu"];
+const KOLOM_LENGKAP = "jam_buka, alamat, produk, instagram, facebook, wa_bisnis, email_publik, no_wa, tampil_wa";
+let lengkap = {}, adaLengkap = false;
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '.pf-l { display: block; margin: 10px 0 4px; } .pf-i { display: block; width: 100%; } .pf-judul { margin: 20px 0 4px; font-size: 16px; } .pf-info { text-align: left; border-top: 1px solid #e2e8f0; padding: 8px 4px; font-size: 14px; overflow-wrap: anywhere; }';
+  document.head.appendChild(c);
+})();
+const _muatUsername1 = muatUsername;
+muatUsername = async function () {
+  await _muatUsername1();
+  if (!sb || !sesi) return;
+  const r = await sb.from("profiles").select(KOLOM_LENGKAP).eq("id", sesi.user.id).maybeSingle();
+  adaLengkap = !r.error; lengkap = r.data || {};
+};
+function isian(id, label, nilai, contoh, tipe) {
+  return '<label class="pf-l" for="' + id + '">' + label + '</label><input class="pf-i" id="' + id + '" type="' + (tipe || "text") + '" value="' + esc(nilai || "") + '" placeholder="' + (contoh || "") + '" autocomplete="off">';
+}
+function menuBaris(id, judul, sub) {
+  return '<div style="border-top:1px solid #e2e8f0"><button style="width:100%;text-align:left;background:none;border:0;color:inherit;padding:14px 4px 14px 40px;cursor:pointer" onclick="bukaBarisProf(\'' + id + '\')"><b style="display:block">' + judul + '</b><small style="color:#64748b">' + sub + "</small></button></div>";
+}
+function halamanAkun() {
+  return '<p class="pf-info">Email login saat ini: <b>' + esc(sesi.user.email) + "</b></p>" +
+    isian("akSandiLama", "Kata sandi saat ini (wajib untuk ganti email atau sandi)", "", "", "password") +
+    '<h3 class="pf-judul">Ganti email</h3>' + isian("akEmail", "Email baru", "", "nama@email.com", "email") + '<button onclick="gantiEmail()">Ganti email</button>' +
+    '<h3 class="pf-judul">Ganti kata sandi</h3>' + isian("akSandi", "Kata sandi baru (minimal 8 karakter)", "", "", "password") + '<button onclick="gantiSandi()">Ganti sandi</button>' +
+    '<h3 class="pf-judul">Nomor HP / WhatsApp</h3>' + isian("akWa", "Nomor kamu", lengkap.no_wa, "08123456789", "tel") + '<button onclick="simpanNomor()">Simpan nomor</button><p style="font-size:13px;color:#64748b">Nomor ini untuk kontak, bukan untuk login. Login memakai email.</p>';
+}
+function halamanPrivasi() {
+  return '<label style="display:block;margin:12px 0"><input type="checkbox" onchange="aturTampilWa(this)"' + (lengkap.tampil_wa ? " checked" : "") + "> Tampilkan nomor WhatsApp saya di profil publik</label>" +
+    '<p style="font-size:13px;color:#64748b">Kalau tidak dicentang, nomor disembunyikan.</p><h3 class="pf-judul">Akun diblokir</h3><p style="color:#64748b">Fitur blokir dan lapor akun sedang dibuat.</p>';
+}
+function infoProfil() {
+  const baris = [];
+  const tautan = function (u, t) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>"; };
+  if (lengkap.alamat) baris.push("Alamat: " + esc(lengkap.alamat));
+  if (lengkap.jam_buka) baris.push("Jam buka: " + HARI.filter(function (h) { return lengkap.jam_buka[h]; }).map(function (h) { return h + " " + esc(lengkap.jam_buka[h]); }).join(", "));
+  if (lengkap.produk && profil.role === "pemberi_kerja") baris.push("Produk dan layanan: " + esc(lengkap.produk));
+  if (lengkap.instagram) baris.push("Instagram: " + tautan(lengkap.instagram, lengkap.instagram));
+  if (lengkap.facebook) baris.push("Facebook: " + tautan(lengkap.facebook, lengkap.facebook));
+  if (lengkap.wa_bisnis) baris.push("WhatsApp Business: " + tautan("https://wa.me/" + lengkap.wa_bisnis.replace(/\D/g, "").replace(/^0/, "62"), lengkap.wa_bisnis));
+  if (lengkap.email_publik) baris.push("Email: " + esc(lengkap.email_publik));
+  return baris.map(function (b) { return '<div class="pf-info">' + b + "</div>"; }).join("");
+}
+const _renderProfil2 = renderProfil;
+renderProfil = function () {
+  const el = document.getElementById("profilIsi");
+  if (!el || !profil || !sesi) return;
+  if (profBuka === "akun" || profBuka === "privasi") {
+    el.innerHTML = '<div class="hal-atas"><button onclick="kembaliProfil()" aria-label="Kembali">&#8592;</button><b>' + JUDUL_PROFIL[profBuka] + "</b></div>" +
+      (profBuka === "akun" ? halamanAkun() : halamanPrivasi()) + '<div id="pfStatus2" style="min-height:1.3em;font-size:14px;margin-top:8px"></div>';
+    return;
+  }
+  _renderProfil2();
+  if (!profBuka) {
+    const edit = el.querySelector('button[onclick="bukaBarisProf(\'edit\')"]');
+    edit.querySelector("small").textContent = "Nama, username, bio, tautan";
+    edit.parentNode.insertAdjacentHTML("beforebegin", infoProfil());
+    edit.parentNode.insertAdjacentHTML("afterend", menuBaris("akun", "Akun", "Email, kata sandi, nomor HP") + menuBaris("privasi", "Privasi", "Nomor WhatsApp, akun diblokir"));
+  } else if (profBuka === "edit") {
+    pasangLengkap();
+  }
+};
+function pasangLengkap() {
+  const bio = document.getElementById("pfBio");
+  if (!bio) return;
+  let h;
+  if (!adaLengkap) h = '<p style="color:#b3261e">Isian tautan belum aktif. Jalankan dulu SQL profil lengkap di Supabase SQL Editor.</p>';
+  else {
+    const jam = lengkap.jam_buka || {};
+    h = '<h3 class="pf-judul">Tautan dan kontak</h3>' +
+      isian("pfIg", "Instagram (username atau tautan)", lengkap.instagram, "chandra12") +
+      isian("pfFb", "Facebook (username atau tautan)", lengkap.facebook, "chandra12") +
+      isian("pfWab", "Nomor WhatsApp Business", lengkap.wa_bisnis, "08123456789", "tel") +
+      isian("pfEmail", "Email yang ditampilkan", lengkap.email_publik, "nama@email.com", "email") +
+      isian("pfAlamat", "Alamat", lengkap.alamat, "Jalan, kecamatan, kota") +
+      (profil.role === "pemberi_kerja" ? isian("pfProduk", "Produk dan layanan", lengkap.produk, "Contoh: toko pakaian") : "") +
+      '<h3 class="pf-judul">Jam buka (kosongkan bila tidak perlu)</h3>' +
+      HARI.map(function (d) { return isian("pfJam-" + d, d.charAt(0).toUpperCase() + d.slice(1), jam[d], "08.00-17.00 atau Tutup"); }).join("");
+  }
+  bio.insertAdjacentHTML("afterend", "<div>" + h + "</div>");
+}
+function tautanSosial(v, situs) {
+  v = v.trim();
+  if (!v) return null;
+  if (/^https?:\/\//i.test(v)) return v.replace(/^http:/i, "https:");
+  if (v.toLowerCase().indexOf(situs + ".com") >= 0) return "https://" + v;
+  return "https://" + situs + ".com/" + v.replace(/^@/, "");
+}
+function rapiNomor(v) { return v.replace(/[\s.\-()]/g, "") || null; }
+const _simpanProfil2 = simpanProfil;
+simpanProfil = async function () {
+  if (document.getElementById("pfIg")) {
+    const v = function (id) { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+    const jam = {};
+    HARI.forEach(function (d) { if (v("pfJam-" + d)) jam[d] = v("pfJam-" + d).slice(0, 40); });
+    const data = { instagram: tautanSosial(v("pfIg"), "instagram"), facebook: tautanSosial(v("pfFb"), "facebook"), wa_bisnis: rapiNomor(v("pfWab")), email_publik: v("pfEmail") || null, alamat: v("pfAlamat") || null, jam_buka: Object.keys(jam).length ? jam : null };
+    if (document.getElementById("pfProduk")) data.produk = v("pfProduk") || null;
+    if (data.wa_bisnis && !/^\+?[0-9]{9,15}$/.test(data.wa_bisnis)) { setProfStatus("Nomor WhatsApp Business harus 9 sampai 15 angka.", false); return; }
+    const r = await sb.from("profiles").update(data).eq("id", sesi.user.id);
+    if (r.error) { setProfStatus(String(r.error.code) === "23514" ? "Ada isian yang tidak sesuai. Periksa tautan, email, nomor, dan jangan menulis KTP/KK/NIK/NPWP." : "Gagal menyimpan (" + r.error.code + ").", false); return; }
+    Object.assign(lengkap, data);
+  }
+  await _simpanProfil2();
+};
+async function cekSandi() {
+  const p = document.getElementById("akSandiLama").value;
+  if (!p) { setProfStatus("Isi kata sandi saat ini dulu.", false); return false; }
+  const r = await sb.auth.signInWithPassword({ email: sesi.user.email, password: p });
+  if (r.error) { setProfStatus("Kata sandi saat ini salah.", false); return false; }
+  return true;
+}
+async function gantiEmail() {
+  const baru = document.getElementById("akEmail").value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(baru)) { setProfStatus("Email baru belum benar.", false); return; }
+  if (!(await cekSandi())) return;
+  const r = await sb.auth.updateUser({ email: baru });
+  if (r.error) { setProfStatus("Gagal ganti email: " + r.error.message, false); return; }
+  setProfStatus(r.data.user.email === baru ? "Email sudah diganti." : "Permintaan terkirim. Buka email konfirmasi (email lama dan baru) untuk menyelesaikan.", true);
+}
+async function gantiSandi() {
+  const baru = document.getElementById("akSandi").value;
+  if (baru.length < 8) { setProfStatus("Kata sandi baru minimal 8 karakter.", false); return; }
+  if (!(await cekSandi())) return;
+  const r = await sb.auth.updateUser({ password: baru });
+  setProfStatus(r.error ? "Gagal ganti sandi: " + r.error.message : "Kata sandi sudah diganti.", !r.error);
+}
+async function simpanNomor() {
+  const n = rapiNomor(document.getElementById("akWa").value);
+  if (n && !/^\+?[0-9]{9,15}$/.test(n)) { setProfStatus("Nomor harus 9 sampai 15 angka.", false); return; }
+  const r = await sb.from("profiles").update({ no_wa: n }).eq("id", sesi.user.id);
+  if (!r.error) lengkap.no_wa = n;
+  setProfStatus(r.error ? "Gagal menyimpan. Pastikan SQL profil lengkap sudah dijalankan." : "Nomor disimpan.", !r.error);
+}
+async function aturTampilWa(c) {
+  const r = await sb.from("profiles").update({ tampil_wa: c.checked }).eq("id", sesi.user.id);
+  if (r.error) { c.checked = !c.checked; setProfStatus("Gagal menyimpan. Pastikan SQL profil lengkap sudah dijalankan.", false); return; }
+  lengkap.tampil_wa = c.checked; setProfStatus("Tersimpan.", true);
+}
+
+// ===== IKON DAN URUTAN MENU PROFIL =====
+function ikonMenu(isi) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto">' + isi + '</svg>'; }
+function susunMenuProfil() {
+  const el = document.getElementById("profilIsi");
+  const tombol = function (id) { return el.querySelector('button[onclick="bukaBarisProf(\'' + id + '\')"]'); };
+  const akun = tombol("akun"), edit = tombol("edit"), privasi = tombol("privasi"), bahasa = tombol("bahasa"), akses = tombol("akses");
+  const tentang = el.querySelector('a[href="tentang.html"]'), keluar = el.querySelector('button[onclick="keluarAkun()"]');
+  if (!akun || !edit || !privasi || !bahasa || !akses || !tentang || !keluar) return;
+  const pasang = function (b, ikon) {
+    const lama = b.querySelector("svg"); if (lama) lama.remove();
+    if (!b.querySelector("span")) { const sp = document.createElement("span"); while (b.firstChild) sp.appendChild(b.firstChild); b.appendChild(sp); }
+    b.style.display = "flex"; b.style.gap = "14px"; b.style.alignItems = "center"; b.style.padding = "14px 4px";
+    b.insertAdjacentHTML("afterbegin", ikonMenu(ikon));
+  };
+  pasang(akun, '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>');
+  pasang(edit, '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14 8l3 3"/>');
+  pasang(privasi, '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
+  const gaya = getComputedStyle(akun);
+  tentang.style.fontSize = gaya.fontSize; tentang.style.lineHeight = gaya.lineHeight;
+  [akun, edit, privasi, bahasa, akses, tentang, keluar].forEach(function (b) { el.appendChild(b.parentNode); });
+}
+const _renderProfil3 = renderProfil;
+renderProfil = function () { _renderProfil3(); if (!profBuka && profil && sesi) susunMenuProfil(); };
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>

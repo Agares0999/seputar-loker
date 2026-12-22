@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tentang Seputar Loker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: Arial, sans-serif; background: #f5f7fb; color: #17243a; line-height: 1.7; }
+header { background: #123b72; color: #fff; padding: 18px 7%; display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; }
+.logo { font-size: 23px; font-weight: bold; color: #fff; text-decoration: none; }
+.logo span { color: #65d6c4; }
+nav a { color: #fff; text-decoration: none; margin-left: 22px; font-size: 14px; }
+.hero { background: linear-gradient(120deg, #123b72, #2166ad); color: #fff; text-align: center; padding: 44px 7% 48px; }
+.hero h1 { font-size: 34px; margin-bottom: 8px; }
+.hero p { max-width: 640px; margin: 0 auto; opacity: .92; }
+main { max-width: 850px; margin: 22px auto 40px; padding: 0 5%; }
+.kartu { background: #fff; border-radius: 14px; padding: 24px 26px; margin-bottom: 18px; box-shadow: 0 6px 20px rgba(18, 59, 114, .08); }
+.kartu h2 { font-size: 22px; margin-bottom: 10px; color: #123b72; }
+.kartu h3 { font-size: 17px; margin: 18px 0 6px; color: #123b72; }
+.kartu p { margin: 8px 0; }
+.kartu ul, .kartu ol { margin: 8px 0 8px 22px; }
+.kartu li { margin: 5px 0; }
+.info { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+.info div { background: #f0f6fb; border-radius: 10px; padding: 12px 14px; }
+.info small { display: block; color: #5d6b82; font-size: 12px; }
+.info b { font-size: 16px; }
+.catatan { background: #eaf7f1; border-left: 4px solid #1a7f4b; padding: 10px 14px; border-radius: 8px; margin: 12px 0; font-size: 14px; }
+.kembali { display: inline-block; margin: 6px 0 24px; color: #123b72; font-weight: bold; text-decoration: none; }
+footer { background: #0c2a52; color: #cfd8e6; text-align: center; padding: 26px 7%; }
+footer a { color: #65d6c4; }
+@media (max-width: 600px) { .hero h1 { font-size: 26px; } .kartu { padding: 18px; } }
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="index.html">SEPUTAR <span>LOKER</span></a>
+<nav><a href="index.html">Beranda</a><a href="#tentang">Tentang kami</a><a href="#privasi">Kebijakan privasi</a></nav>
+</header>
+<section class="hero">
+<h1>Tentang Seputar Loker</h1>
+<p>Platform informasi lowongan kerja untuk membantu pencari kerja menemukan peluang di Tegal dan sekitarnya.</p>
+</section>
+<main>
+<a class="kembali" href="index.html">&larr; Kembali ke beranda</a>
+
+<section class="kartu" id="tentang">
+<h2>Tentang kami</h2>
+<p>Seputar Loker adalah website yang mempertemukan pencari kerja dengan pemberi kerja di daerah Tegal dan sekitarnya. Pemberi kerja memasang lowongan sendiri, pencari kerja melamar lewat formulir, lalu kabar hasilnya masuk ke Kotak masuk.</p>
+<div class="info">
+<div><small>Nama</small><b>Seputar Loker</b></div>
+<div><small>Wilayah</small><b>Tegal dan sekitarnya</b></div>
+<div><small>Mulai dibuat</small><b id="tglDibuat">13 Desember 2026</b></div>
+<div><small>Status</small><b>Versi percobaan</b></div>
+<div><small>Biaya pencarian kerja</small><b>Gratis</b></div>
+<div><small>Kontak admin</small><b id="kontakKartu" style="word-break: break-all">-</b></div>
+</div>
+<div class="catatan">Website ini hanya pembantu. Pelamar tetap boleh datang langsung ke tempat kerja, tetapi banyak pemberi kerja meminta pelamar mendaftar lewat website lebih dulu.</div>
+</section>
+
+<section class="kartu" id="alasan">
+<h2>Kenapa website ini dibuat</h2>
+<ul>
+<li><b>Kesempatan wawancara langsung.</b> Pelamar bisa datang dan wawancara tatap muka di tempat kerja, dan pemberi kerja bisa menilai siapa yang cocok.</li>
+<li><b>Kejelasan hasil lamaran.</b> Pemberi kerja memberi keterangan bahwa pelamar diterima atau tidak. Kalau tidak diterima, alasannya wajib ditulis, supaya pelamar tidak berharap pada satu pekerjaan saja dan bisa mencoba lowongan lain.</li>
+<li><b>Mencegah penipuan.</b> Website ini tidak pernah meminta foto atau nomor KTP, KK, NIK, dan NPWP. Pemberi kerja yang memintanya bisa dilaporkan.</li>
+</ul>
+<h3>Aturan singkat</h3>
+<ul>
+<li>Satu pelamar bisa melamar paling banyak 3 kali per lowongan dalam 30 hari.</li>
+<li>Pemberi kerja memasang dan mengelola lowongan lewat Dasbor, dan membalas pelamar dari Kotak masuk.</li>
+<li>Pengguna berusia minimal 15 tahun.</li>
+</ul>
+</section>
+
+<section class="kartu" id="privasi">
+<h2>Kebijakan privasi</h2>
+<p><small>Terakhir diperbarui: 21 Desember 2026. Website ini masih versi percobaan, jadi kebijakan ini akan diperbarui saat ada fitur baru.</small></p>
+
+<h3>1. Data yang kami simpan</h3>
+<ul>
+<li><b>Akun:</b> alamat email, nama, dan peran (pencari kerja atau pemberi kerja).</li>
+<li><b>Lamaran:</b> nama lengkap, nama panggilan, posisi yang dilamar, nomor WhatsApp, tanggal lahir, jenis kelamin, riwayat pendidikan, status pengalaman, skill, dan alasan melamar.</li>
+<li><b>Profil (opsional):</b> foto profil, foto latar, bio, dan pengaturan tampilan.</li>
+<li><b>Pemberitahuan:</b> isi pesan di Kotak masuk, termasuk pesan atau alasan dari pemberi kerja.</li>
+<li><b>Lowongan:</b> data lowongan yang dipasang pemberi kerja.</li>
+</ul>
+
+<h3>2. Siapa yang bisa melihat</h3>
+<ul>
+<li>Data lamaranmu hanya terlihat oleh pemberi kerja dari lowongan yang kamu lamar, dan oleh admin website.</li>
+<li>Nomor WhatsApp hanya terlihat oleh pemberi kerja bila kamu mencentang izin saat melamar. Kalau tidak, pemberi kerja menghubungimu lewat email akun.</li>
+<li>Foto profil dan bio terlihat oleh pemberi kerja dari lowongan yang kamu lamar. File foto disimpan di penyimpanan publik, jadi orang yang memiliki tautan fotonya dapat membukanya.</li>
+<li>Pencari kerja lain tidak bisa melihat lamaranmu.</li>
+</ul>
+
+<h3>3. Untuk apa data dipakai</h3>
+<p>Data dipakai hanya untuk proses lamaran, menampilkan hasilnya ke pelamar dan pemberi kerja, mengirim pemberitahuan di Kotak masuk, dan menjaga keamanan website. Data tidak dijual dan website ini tidak menampilkan iklan.</p>
+
+<h3>4. Yang jangan kamu kirim</h3>
+<p>Jangan menulis atau mengirim foto atau nomor KTP, KK, NIK, atau NPWP di formulir mana pun. Formulir menolak isian yang memuat kata-kata itu atau deretan 16 angka.</p>
+
+<h3>5. Penyimpanan dan keamanan</h3>
+<ul>
+<li>Data disimpan di layanan basis data cloud (Supabase) dengan aturan akses per akun.</li>
+<li>Tombol Laporkan pada lowongan mengirim alasan laporanmu lewat layanan formulir (Web3Forms) ke pemilik website.</li>
+<li>Penilaian bintang pada lowongan hanya tersimpan di perangkatmu.</li>
+<li>Tidak ada sistem yang 100% aman. Gunakan kata sandi yang kuat dan jangan membagikannya.</li>
+</ul>
+
+<h3>6. Hak kamu</h3>
+<p>Kamu berhak meminta melihat, memperbaiki, atau menghapus datamu, sesuai Undang-Undang Pelindungan Data Pribadi (UU No. 27 Tahun 2022). Sampaikan permintaanmu ke admin website<span id="kontakAdmin"></span>.</p>
+
+<div class="catatan">Kebijakan ini menjelaskan cara kerja website saat ini dan bukan nasihat hukum. Bila website dipakai luas, sebaiknya kebijakan ini diperiksa oleh ahli hukum.</div>
+</section>
+</main>
+<footer>
+<div class="logo" style="display:inline-block">SEPUTAR <span>LOKER</span></div>
+<p>Informasi peluang kerja Tegal dan sekitarnya.</p>
+<small>© 2026 Seputar Loker. Versi percobaan. · <a href="index.html">Beranda</a></small>
+</footer>
+<script>
+var alamat = "laporan.report.01" + "@" + "gmail.com";
+function tautan() { var a = document.createElement("a"); a.href = "mailto:" + alamat; a.textContent = alamat; return a; }
+var k1 = document.getElementById("kontakKartu"); k1.textContent = ""; k1.appendChild(tautan());
+var k2 = document.getElementById("kontakAdmin"); k2.appendChild(document.createTextNode(" lewat email ")); k2.appendChild(tautan());
+</script>
+</body>
+</html>
