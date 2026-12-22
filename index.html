@@ -2082,6 +2082,264 @@ function susunMenuProfil() {
 }
 const _renderProfil3 = renderProfil;
 renderProfil = function () { _renderProfil3(); if (!profBuka && profil && sesi) susunMenuProfil(); };
+
+// ===== BLOKIR DAN LAPOR AKUN =====
+let sasaranLapor = null;
+document.body.insertAdjacentHTML("beforeend", '<div class="modal" id="laporAkunModal" style="z-index:3500"><div class="modal-content"><button class="close" onclick="tutupLaporAkun()">Tutup</button><h2>Laporkan akun</h2><p>Laporan dikirim ke admin. Tulis apa yang terjadi (minimal 10 huruf).</p><textarea id="laAlasan" rows="5" maxlength="500" style="width:100%"></textarea><p id="laStatus" style="min-height:1.3em"></p><button id="laKirim" onclick="kirimLaporAkun()">Kirim laporan</button></div></div>');
+function tombolAkun(jenis, id) {
+  return '<div style="display:flex;gap:8px;margin:10px 0"><button class="report-btn" onclick="blokirAkun(\'' + jenis + '\',\'' + esc(id) + '\')">Blokir akun ini</button><button class="report-btn" onclick="bukaLaporAkun(\'' + jenis + '\',\'' + esc(id) + '\')">Laporkan akun ini</button></div>';
+}
+async function blokirAkun(jenis, id) {
+  if (!sb || !sesi) { closeModal(); openAuth(); return; }
+  if (!confirm("Blokir akun ini? Kamu bisa membukanya lagi di Profil, Privasi.")) return;
+  const r = await sb.rpc("blokir_akun", { p_jenis: jenis, p_id: id });
+  if (r.error) { alert(/tidak_bisa/.test(r.error.message) ? "Akun ini tidak bisa diblokir (mungkin akunmu sendiri)." : "Gagal memblokir. Coba lagi."); return; }
+  alert("Akun diblokir.");
+  if (jenis === "lowongan") { closeModal(); await muatLowongan(); }
+}
+function bukaLaporAkun(jenis, id) {
+  if (!sb || !sesi) { closeModal(); openAuth(); return; }
+  sasaranLapor = { jenis: jenis, id: id };
+  document.getElementById("laAlasan").value = ""; document.getElementById("laStatus").textContent = "";
+  document.getElementById("laKirim").disabled = false;
+  document.getElementById("laporAkunModal").classList.add("show");
+}
+function tutupLaporAkun() { document.getElementById("laporAkunModal").classList.remove("show"); }
+async function kirimLaporAkun() {
+  const alasan = document.getElementById("laAlasan").value.trim(), st = document.getElementById("laStatus"), t = document.getElementById("laKirim");
+  if (alasan.length < 10) { st.textContent = "Alasan minimal 10 huruf."; return; }
+  t.disabled = true; st.textContent = "Mengirim...";
+  const r = await sb.rpc("lapor_akun", { p_jenis: sasaranLapor.jenis, p_id: sasaranLapor.id, p_alasan: alasan });
+  if (r.error) { t.disabled = false; st.textContent = /tidak_bisa/.test(r.error.message) ? "Akun ini tidak bisa dilaporkan (mungkin akunmu sendiri)." : "Gagal mengirim. Coba lagi."; return; }
+  st.textContent = "Laporan terkirim ke admin.";
+}
+const _showJobB = showJob;
+showJob = function (index) {
+  _showJobB(index);
+  const job = jobs[index];
+  if (job && job.id) document.getElementById("modalDetails").insertAdjacentHTML("beforeend", tombolAkun("lowongan", job.id));
+};
+const _kartuB = kartuPelamar;
+kartuPelamar = function (p, pi) { return _kartuB(p, pi).replace(/<\/div>$/, tombolAkun("lamaran", p.id) + "</div>"); };
+async function muatBlokir() {
+  const el = document.getElementById("daftarBlokir"); if (!el || !sb) return;
+  const r = await sb.rpc("daftar_blokir");
+  if (r.error) { el.textContent = "Gagal memuat daftar."; return; }
+  el.innerHTML = r.data.length ? r.data.map(function (a) { return '<div class="pf-info">' + esc(a.nama) + ' <button onclick="bukaBlokir(\'' + esc(a.id) + '\')">Buka blokir</button></div>'; }).join("") : '<p style="color:#64748b">Belum ada akun yang diblokir.</p>';
+}
+async function bukaBlokir(id) {
+  const r = await sb.rpc("buka_blokir", { p_id: id });
+  if (r.error) { setProfStatus("Gagal membuka blokir.", false); return; }
+  await muatBlokir(); await muatLowongan();
+}
+const _privasiB = halamanPrivasi;
+halamanPrivasi = function () {
+  setTimeout(muatBlokir, 0);
+  return _privasiB().replace(/<p style="color:#64748b">Fitur blokir dan lapor akun sedang dibuat\.<\/p>/, '<div id="daftarBlokir">Memuat...</div>');
+};
+
+// ===== KARTU PEMASANG LOWONGAN, PROFIL PUBLIK, ISIAN PEKERJAAN =====
+let pemasang = null, pemasangJob = null, kerja = {};
+document.body.insertAdjacentHTML("beforeend", '<div class="modal" id="pmModal" style="z-index:3000" onclick="if (event.target === this) tutupPemasang()"><div class="modal-content"><button class="close" onclick="tutupPemasang()">Tutup</button><div id="pmIsi"></div></div></div><div class="modal" id="pmFoto" style="z-index:3600" onclick="this.classList.remove(\'show\')"><img id="pmFotoBesar" alt="Foto profil" style="max-width:100%;max-height:90vh;border-radius:12px"></div>');
+function avatarPm(p, besar) {
+  const isi = p.foto_url ? '<img src="' + esc(p.foto_url) + '" alt="Foto profil" style="width:100%;height:100%;object-fit:cover">' : esc(String(p.nama || "?").charAt(0).toUpperCase());
+  return '<button onclick="lihatFotoPm()" aria-label="Lihat foto profil" style="flex:0 0 auto;width:' + besar + 'px;height:' + besar + 'px;border-radius:50%;padding:0;overflow:hidden;background:#52a592;color:#fff;font-size:22px">' + isi + "</button>";
+}
+async function muatPemasang(job) {
+  const box = document.getElementById("modalDetails");
+  box.insertAdjacentHTML("afterbegin", '<div id="pmKartu" data-job="' + esc(job.id) + '" style="margin-bottom:14px;min-height:56px"></div>');
+  const r = await sb.rpc("profil_pemasang", { p_job: job.id });
+  const k = document.getElementById("pmKartu");
+  if (!k || k.getAttribute("data-job") !== String(job.id) || r.error || !r.data || !r.data[0]) return;
+  const p = r.data[0]; pemasang = p; pemasangJob = job.id;
+  k.innerHTML = '<div style="display:flex;gap:12px;align-items:center">' + avatarPm(p, 56) + '<div style="min-width:0;overflow-wrap:anywhere"><button onclick="bukaPemasang()" style="background:none;border:0;padding:0;color:#123b72;font-size:17px;text-decoration:underline">' + esc(p.nama || "Tanpa nama") + "</button>" +
+    (p.bio ? '<div style="font-size:14px">' + esc(p.bio) + "</div>" : "") + (p.email ? '<div style="font-size:13px;color:#64748b">' + esc(p.email) + "</div>" : "") + "</div></div>";
+}
+function lihatFotoPm() {
+  if (!pemasang || !pemasang.foto_url) return;
+  document.getElementById("pmFotoBesar").src = pemasang.foto_url;
+  document.getElementById("pmFoto").classList.add("show");
+}
+function bukaPemasang() {
+  const p = pemasang; if (!p) return;
+  const baris = [["Nama", p.nama], ["Username", p.username ? "@" + p.username : ""], ["Tempat kerja", p.tempat_kerja], ["Jabatan", p.jabatan], ["Kerja di", p.lokasi_kerja], ["Email", p.email], ["WhatsApp", p.wa]];
+  document.getElementById("pmIsi").innerHTML = "<h2>Profil</h2>" + avatarPm(p, 96) + (p.bio ? "<p>" + esc(p.bio) + "</p>" : "") +
+    baris.map(function (b) { return '<p style="overflow-wrap:anywhere"><b>' + b[0] + ":</b> " + esc(b[1] || "Belum diisi") + "</p>"; }).join("") + tombolAkun("lowongan", pemasangJob);
+  document.getElementById("pmModal").classList.add("show");
+}
+function tutupPemasang() { document.getElementById("pmModal").classList.remove("show"); }
+const _closeModalP = closeModal;
+closeModal = function () { tutupPemasang(); _closeModalP(); };
+const _showJobP = showJob;
+showJob = function (index) {
+  _showJobP(index);
+  pemasang = null;
+  const job = jobs[index];
+  if (sb && job && job.id) muatPemasang(job);
+};
+const ISIAN_KERJA = [["tempat_kerja", "Tempat kerja", 100, "Contoh: Toko Sinar Jaya"], ["jabatan", "Jabatan", 60, "Contoh: Kepala toko"], ["lokasi_kerja", "Kerja di mana", 100, "Contoh: Slawi, Tegal"]];
+let adaKerja = false;
+const _muatUsernameP = muatUsername;
+muatUsername = async function () {
+  await _muatUsernameP();
+  if (!sb || !sesi) return;
+  const r = await sb.from("profiles").select("tempat_kerja, jabatan, lokasi_kerja").eq("id", sesi.user.id).maybeSingle();
+  adaKerja = !r.error; kerja = r.data || {};
+};
+const _pasangLengkapP = pasangLengkap;
+pasangLengkap = function () {
+  _pasangLengkapP();
+  const bio = document.getElementById("pfBio");
+  if (!bio || !adaKerja) return;
+  bio.insertAdjacentHTML("afterend", '<div><h3 class="pf-judul">Pekerjaan (tampil untuk umum bila kamu memasang lowongan)</h3>' + ISIAN_KERJA.map(function (f) { return isian("pfK-" + f[0], f[1], kerja[f[0]], f[3]); }).join("") + "</div>");
+  ISIAN_KERJA.forEach(function (f) { document.getElementById("pfK-" + f[0]).maxLength = f[2]; });
+};
+const _simpanProfilP = simpanProfil;
+simpanProfil = async function () {
+  if (document.getElementById("pfK-jabatan")) {
+    const data = {};
+    ISIAN_KERJA.forEach(function (f) { data[f[0]] = document.getElementById("pfK-" + f[0]).value.trim() || null; });
+    const r = await sb.from("profiles").update(data).eq("id", sesi.user.id);
+    if (r.error) { setProfStatus("Gagal menyimpan data pekerjaan. Jangan menulis KTP, KK, NIK, NPWP atau angka 16 digit.", false); return; }
+    kerja = data;
+  }
+  await _simpanProfilP();
+};
+
+// ===== TANDA SPAM DAN TOMBOL ADMIN =====
+let tanda = {}, jobAktif = null;
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '.kena-spam { background: #3d0a0e !important; color: #fff !important; border-color: #8b1a22 !important; } .kena-spam h2, .kena-spam h3, .kena-spam p, .kena-spam .company, .kena-spam .salary, .kena-spam .rating, .kena-spam .kuota, .kena-spam .kuota b, .kena-spam #pmKartu div, .kena-spam #pmKartu button[onclick="bukaPemasang()"] { color: #fff !important; } .kena-spam .apply-box, .kena-spam .safety, .kena-spam .lembur-info { color: #17243a; } .kena-spam .apply-box b, .kena-spam .safety b, .kena-spam .lembur-info b { color: #17243a; } .label-spam { background: #c0121f; color: #fff; font-weight: 700; border-radius: 8px; padding: 8px 10px; margin: 8px 0; clear: both; }';
+  document.head.appendChild(c);
+})();
+function adminKu() { return !!(sesi && profil && profil.is_admin); }
+function warnai(el, t) {
+  if (!el) return;
+  const kena = !!(t && (t.scam || t.akun_spam));
+  el.classList.toggle("kena-spam", kena);
+  const lama = el.querySelector(".label-spam"); if (lama) lama.remove();
+  if (kena) el.insertAdjacentHTML("afterbegin", '<div class="label-spam">&#9888; ' + (t.akun_spam ? "AKUN PENYEBAR SPAM / SCAM" : "SPAM / SCAM") + "</div>");
+}
+function warnaiKartu() {
+  document.querySelectorAll("#jobList article").forEach(function (a) {
+    const b = a.querySelector('button[onclick^="showJob("]'); if (!b) return;
+    const j = jobs[Number(b.getAttribute("onclick").replace(/\D/g, ""))];
+    warnai(a, j && tanda[j.id]);
+  });
+}
+function warnaiJendela() {
+  const d = document.getElementById("modalDetails");
+  if (jobAktif) warnai(d.closest(".modal-content"), tanda[jobAktif]);
+  const t = document.getElementById("tbSpamJob");
+  if (t) t.textContent = tanda[jobAktif] && tanda[jobAktif].scam ? "Lepas tanda spam" : "Tandai sebagai spam";
+  document.querySelectorAll(".tbSpamAkun").forEach(function (x) { x.textContent = tanda[jobAktif] && tanda[jobAktif].akun_spam ? "Lepas tanda spam akun" : "Tandai akun sebagai spam"; });
+}
+async function muatTanda() {
+  if (!sb) return;
+  const r = await sb.from("lowongan").select("id, scam, akun_spam");
+  if (r.error) return;
+  tanda = {}; r.data.forEach(function (x) { tanda[x.id] = x; });
+  warnaiKartu(); warnaiJendela();
+}
+new MutationObserver(warnaiKartu).observe(document.getElementById("jobList"), { childList: true });
+const _muatLowonganS = muatLowongan;
+muatLowongan = async function () { await _muatLowonganS(); await muatTanda(); };
+const _tombolAkunS = tombolAkun;
+tombolAkun = function (jenis, id) {
+  if (jenis !== "lowongan" || !adminKu()) return _tombolAkunS(jenis, id);
+  return '<div style="display:flex;gap:8px;margin:10px 0"><button class="report-btn tbSpamAkun" onclick="adminSpamAkun()">Tandai akun sebagai spam</button><button class="report-btn" onclick="adminBlokir()">Blokir permanen</button></div>';
+};
+const _showJobS = showJob;
+showJob = function (index) {
+  _showJobS(index);
+  const job = jobs[index], d = document.getElementById("modalDetails");
+  jobAktif = (job && job.id) || null;
+  const kotak = d.closest(".modal-content"); kotak.classList.remove("kena-spam");
+  if (!jobAktif) return;
+  if (adminKu()) {
+    const lapor = d.querySelector('button[onclick="toggleReport()"]');
+    if (lapor) {
+      lapor.style.display = "none";
+      lapor.insertAdjacentHTML("afterend", '<button class="report-btn" id="tbSpamJob" onclick="adminSpamJob()">Tandai sebagai spam</button><button class="report-btn" style="margin-top:8px" onclick="adminHapus()">Hapus postingan</button>');
+    }
+  }
+  warnaiJendela();
+};
+const _bukaPemasangS = bukaPemasang;
+bukaPemasang = function () {
+  _bukaPemasangS();
+  const t = tanda[jobAktif], isi = document.getElementById("pmIsi");
+  warnai(isi.closest(".modal-content"), t && t.akun_spam ? t : null);
+  warnaiJendela();
+};
+async function adminSpamJob() {
+  const baru = !(tanda[jobAktif] && tanda[jobAktif].scam);
+  if (!confirm(baru ? "Tandai postingan ini sebagai spam?" : "Lepas tanda spam dari postingan ini?")) return;
+  const r = await sb.from("jobs").update({ scam: baru }).eq("id", jobAktif).select("id");
+  if (r.error || !r.data.length) { alert("Gagal. Pastikan SQL admin sudah dijalankan."); return; }
+  await muatTanda();
+}
+async function adminSpamAkun() {
+  const baru = !(tanda[jobAktif] && tanda[jobAktif].akun_spam);
+  if (!confirm(baru ? "Tandai akun pemosting sebagai spam?" : "Lepas tanda spam dari akun ini?")) return;
+  const r = await sb.rpc("admin_tandai_akun", { p_job: jobAktif, p_spam: baru });
+  if (r.error) { alert(/tidak_bisa/.test(r.error.message) ? "Akun admin tidak bisa ditandai." : "Gagal: " + r.error.message); return; }
+  tutupPemasang(); await muatTanda();
+}
+async function adminHapus() {
+  if (!confirm("Hapus postingan ini beserta semua lamarannya? Tidak bisa dibatalkan.")) return;
+  const r = await sb.from("jobs").delete().eq("id", jobAktif).select("id");
+  if (r.error || !r.data.length) { alert("Gagal menghapus."); return; }
+  closeModal(); await muatLowongan();
+}
+async function adminBlokir() {
+  if (!confirm("Blokir permanen akun pemosting? Semua lowongannya disembunyikan.")) return;
+  const r = await sb.rpc("admin_blokir_pemasang", { p_job: jobAktif, p_alasan: "spam" });
+  if (r.error) { alert(/tidak_bisa/.test(r.error.message) ? "Akun admin tidak bisa diblokir." : "Gagal: " + r.error.message); return; }
+  alert("Akun diblokir."); closeModal(); await muatLowongan();
+}
+async function muatBanned() {
+  const el = document.getElementById("daftarBanned"); if (!el) return;
+  const r = await sb.rpc("admin_daftar_banned");
+  if (r.error) { el.textContent = "Gagal memuat."; return; }
+  el.innerHTML = r.data.length ? r.data.map(function (a) { return '<div class="pf-info">' + esc(a.nama || "Tanpa nama") + ' <button onclick="bukaBanned(\'' + esc(a.id) + '\')">Buka blokir</button></div>'; }).join("") : "<p>Belum ada.</p>";
+}
+async function bukaBanned(id) {
+  const r = await sb.rpc("admin_buka_banned", { p_id: id });
+  if (!r.error) { await muatBanned(); await muatLowongan(); }
+}
+const _privasiS = halamanPrivasi;
+halamanPrivasi = function () {
+  if (!adminKu()) return _privasiS();
+  setTimeout(muatBanned, 0);
+  return _privasiS() + '<h3 class="pf-judul">Diblokir permanen (admin)</h3><div id="daftarBanned">Memuat...</div>';
+};
+muatTanda();
+
+// ===== PERINGATAN SEBELUM MELAMAR LOWONGAN YANG DITANDAI =====
+let lamarDitahan = null;
+document.body.insertAdjacentHTML("beforeend", '<div class="modal" id="spamModal" style="z-index:3200"><div class="modal-content"><div class="label-spam">&#9888; PERINGATAN</div><p id="spamTeks"></p><p><b>Apakah kamu yakin akan melamar?</b></p><div style="display:flex;gap:8px"><button style="flex:1;background:#e8edf4;color:#17243a" onclick="jawabSpam(false)">Tidak</button><button style="flex:1;background:#b02a2a" onclick="jawabSpam(true)">Ya, lanjut lamar</button></div></div></div>');
+const _bukaLamarW = bukaLamar;
+bukaLamar = async function (index) {
+  const job = jobs[index];
+  if (job && job.id) {
+    await muatTanda();
+    const t = tanda[job.id];
+    if (t && (t.scam || t.akun_spam)) {
+      lamarDitahan = index;
+      document.getElementById("spamTeks").textContent = (t.akun_spam ? "Akun pemosting lowongan ini" : "Lowongan ini") + " ditandai sebagai scam atau penipuan. Kami menandainya sesuai dengan aturan dan bukti yang ada.";
+      document.getElementById("spamModal").classList.add("show");
+      return;
+    }
+  }
+  _bukaLamarW(index);
+};
+function jawabSpam(ya) {
+  document.getElementById("spamModal").classList.remove("show");
+  const i = lamarDitahan; lamarDitahan = null;
+  if (ya && i !== null) _bukaLamarW(i);
+}
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>
