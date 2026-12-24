@@ -3294,6 +3294,110 @@ function cobaQRTertunda() {
 const _authUI22 = updateAuthUI;
 updateAuthUI = function () { _authUI22(); cobaQRTertunda(); };
 cobaQRTertunda();
+
+// ===== BERANDA LENGKAP, DASBOR POSTINGAN, PERBAIKAN PENCARIAN =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#feed.tampil{display:block}#barisStatus,#tabIsi,#tabBer{max-width:620px;margin:0 auto}#barisStatus{display:flex;gap:14px;margin-bottom:14px}#barisStatus button{background:none;color:#17243a;padding:0;font-size:12px;font-weight:normal}#barisStatus .cincin{display:flex;align-items:center;justify-content:center;width:66px;height:66px;border-radius:50%;border:3px dashed #1d6fe0;font-size:28px;margin-bottom:4px}#tabBer{display:flex;border-bottom:1px solid #e2e8f0;margin-bottom:12px}#tabBer button{flex:1;background:none;color:#64748b;border-radius:0;padding:12px 2px;font-size:13px;border-bottom:3px solid transparent}#tabBer button.on{color:#17243a;border-bottom-color:#1d6fe0}#kartuDasbor{display:block;width:100%;background:#e8edf4;color:#17243a;text-align:left;margin:10px 0;padding:12px}#kartuDasbor small{display:block;font-weight:normal;color:#64748b}';
+  document.head.appendChild(c);
+})();
+const bagianBeranda = document.getElementById("profilSaya");
+bagianBeranda.insertAdjacentHTML("beforebegin", '<div id="barisStatus"><button onclick="pilihPlus(\'status\')"><span class="cincin">+</span>Status saya</button></div>');
+bagianBeranda.insertAdjacentHTML("afterend", '<div id="tabBer">' + [["saya", "Loker saya"], ["lain", "Loker lain"], ["post", "Postingan"], ["simpan", "Disimpan"]].map(function (t) { return '<button data-b="' + t[0] + '" onclick="tabBeranda(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div><div id="tabIsi"></div>');
+let tabAktif = "lain", urutBer = 0;
+async function tabBeranda(k) {
+  tabAktif = k;
+  const giliran = ++urutBer, el = document.getElementById("tabIsi"), umpan = document.getElementById("feed");
+  document.querySelectorAll("#tabBer button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-b") === k); });
+  umpan.classList.toggle("tampil", k === "post");
+  el.innerHTML = "";
+  if (k === "post") { await muatPost(); return; }
+  if (!sesi) { if (k !== "lain") { el.innerHTML = "<p>Masuk dulu.</p>"; return; } }
+  el.textContent = "Memuat...";
+  if (k === "simpan") {
+    const r = await sb.from("reaksi").select("post_id").eq("jenis", "simpan");
+    const d = r.error || !r.data.length ? { data: [], error: r.error } : await sb.from("beranda").select("*").in("id", r.data.map(function (x) { return x.post_id; }));
+    if (giliran !== urutBer) return;
+    el.innerHTML = d.error ? "<p>Gagal memuat.</p>" : d.data.length ? "" : "<p>Belum ada postingan yang disimpan.</p>";
+    (d.data || []).forEach(function (p) {
+      const a = document.createElement("article"); a.className = "post";
+      a.innerHTML = '<b>' + esc(p.nama) + '</b>' + (p.teks ? '<p class="teks">' + esc(p.teks) + '</p>' : "") + (p.foto_url ? '<img class="isi" alt="Foto postingan" src="' + esc(p.foto_url) + '">' : "");
+      tambahTombol(a, "Hapus dari simpanan", async function () { await sb.from("reaksi").delete().eq("post_id", p.id).eq("jenis", "simpan").eq("user_id", sesi.user.id); tabBeranda("simpan"); });
+      el.appendChild(a);
+    });
+    return;
+  }
+  await ambilLoker();
+  const m = sesi ? await sb.from("jobs").select("id").eq("employer_id", sesi.user.id) : { data: [] };
+  if (giliran !== urutBer) return;
+  const punya = (m.data || []).map(function (x) { return x.id; });
+  el.innerHTML = "";
+  daftarPos(el, semuaLoker.filter(function (x) { return (punya.indexOf(x.id) >= 0) === (k === "saya"); }));
+}
+const _ambilLoker23 = ambilLoker;
+ambilLoker = async function () {
+  const hasil = await _ambilLoker23();
+  semuaLoker.forEach(function (x) { if (!x.foto_url && Array.isArray(x.fotos) && x.fotos.length) x.foto_url = x.fotos[0]; });
+  return hasil;
+};
+async function kartuDasbor() {
+  const w = document.getElementById("aksiSaya");
+  if (!sesi || !w) return;
+  const p = await sb.from("beranda").select("id").eq("milik_saya", true);
+  const ids = (p.data || []).map(function (x) { return x.id; });
+  const r = ids.length ? await sb.from("statistik").select("*").in("id", ids) : { data: [] };
+  const jumlah = function (k) { return (r.data || []).reduce(function (n, x) { return n + Number(x[k]); }, 0); };
+  if (!document.body.contains(w)) return;
+  const lama = document.getElementById("kartuDasbor"); if (lama) lama.remove();
+  const b = document.createElement("button"); b.id = "kartuDasbor";
+  b.innerHTML = 'Dasbor Anda<small>Postingan disukai: ' + jumlah("suka") + ' · dilihat: ' + jumlah("lihat") + ' · disimpan: ' + jumlah("simpan") + '</small>';
+  b.onclick = function () { if (profil && (profil.role === "pemberi_kerja" || profil.is_admin)) bukaDasbor(); else tabBeranda("post"); };
+  w.parentNode.insertBefore(b, w);
+}
+const _muatProfil23 = muatProfilSaya;
+muatProfilSaya = async function () {
+  try { await _muatProfil23(); } catch (e) {}
+  const w = document.getElementById("aksiSaya");
+  if (!w) return;
+  if (w.nextElementSibling) w.nextElementSibling.remove();
+  Array.from(w.children).forEach(function (b) { if (b.textContent === "Dasbor Anda") b.remove(); });
+  await kartuDasbor();
+};
+const _pilihTab23 = pilihTabUtama;
+pilihTabUtama = function (k) { _pilihTab23(k); if (k === "beranda") tabBeranda(tabAktif); };
+const _bukaPost23 = bukaPost;
+bukaPost = function () {
+  _bukaPost23();
+  const j = document.getElementById("psJenis"); j.value = "post"; j.style.display = "none";
+};
+const tombolPostingan = document.querySelector('#menuPlus button[onclick="halamanSegera()"]');
+if (tombolPostingan) tombolPostingan.onclick = function () { tutupMenuPlus(); bukaPost(); };
+if (tombolPostingan) tombolPostingan.removeAttribute("onclick");
+if (tombolPostingan) tombolPostingan.onclick = function () { tutupMenuPlus(); bukaPost(); };
+const _kirimPost23 = kirimPost;
+kirimPost = async function () {
+  await _kirimPost23();
+  if (!document.getElementById("psModal").classList.contains("show")) { tabAktif = "post"; pilihTabUtama("beranda"); muatProfilSaya(); }
+};
+const _showJob23 = showJob;
+showJob = function (index) {
+  _showJob23(index);
+  const b = document.getElementById("sukaLoker");
+  if (!b) return;
+  const h = b.parentNode.querySelector("h2");
+  if (h) h.insertAdjacentElement("afterend", b);
+};
+const cariUtama = document.querySelector(".hero input");
+function bersihkanCari() {
+  if (cariUtama && cariUtama.value.indexOf("@") >= 0) { cariUtama.value = ""; renderJobs(); }
+}
+if (cariUtama) { cariUtama.setAttribute("autocomplete", "off"); cariUtama.type = "search"; cariUtama.name = "cari-lowongan"; setTimeout(bersihkanCari, 1500); }
+const _authUI23 = updateAuthUI;
+updateAuthUI = function () {
+  _authUI23(); setTimeout(bersihkanCari, 800);
+  if (!sesi) { document.getElementById("tabIsi").innerHTML = ""; }
+  else if (document.getElementById("berandaPost").style.display !== "none") tabBeranda(tabAktif);
+};
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>
