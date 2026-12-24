@@ -3792,6 +3792,73 @@ muatNotif = async function () {
     document.getElementById("secNotif").prepend(b);
   }
 };
+
+// ===== PATCH 27: MENU KIRI, PESAN DI ATAS PROFIL, LOGIN GOOGLE =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = "#tabUtama{left:6px!important;right:auto!important}main{padding-right:0!important;padding-left:60px!important}";
+  document.head.appendChild(c);
+  const t = document.getElementById("tabUtama");
+  t.insertBefore(t.querySelector("[data-tab=chat]"), t.querySelector("[data-tab=beranda]"));
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = "Lanjutkan dengan Google";
+  b.style.cssText = "width:100%;margin-bottom:12px;background:#fff;color:#17243a;border:1px solid #cbd5e1";
+  b.onclick = masukGoogle;
+  document.querySelector("#authModal .auth-form").prepend(b);
+})();
+async function masukGoogle() {
+  if (!sb) { authStatus("Layanan login belum bisa dimuat.", false); return; }
+  const r = document.querySelector('input[name="authRole"]:checked');
+  try {
+    if (authMode === "daftar" && r && r.value === "pemberi_kerja") localStorage.setItem("peranGoogle", "pemberi_kerja");
+    else localStorage.removeItem("peranGoogle");
+  } catch (e) {}
+  const x = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+  if (x.error) authStatus("Login Google gagal. Coba lagi.", false);
+}
+const _authUI27 = updateAuthUI;
+updateAuthUI = function () {
+  _authUI27();
+  let p = null;
+  try { p = localStorage.getItem("peranGoogle"); } catch (e) {}
+  if (!p || !sesi || !profil) return;
+  try { localStorage.removeItem("peranGoogle"); } catch (e) {}
+  // hanya untuk akun yang baru dibuat
+  if (profil.role !== p && Date.now() - Date.parse(sesi.user.created_at) < 600000)
+    sb.rpc("ubah_peran", { p_role: p }).then(function (x) { if (!x.error) loadProfil(); });
+};
+
+// ===== PATCH 28: HAPUS AKUN PERMANEN =====
+const _menu28 = menuUtama;
+menuUtama = function () {
+  _menu28();
+  if (!sesi || (profil && profil.is_admin)) return;
+  const b = document.createElement("button");
+  b.textContent = "🗑️ Hapus akun"; b.style.color = "#b91c1c"; b.onclick = hapusAkun;
+  laci.appendChild(b);
+};
+async function hapusAkun() {
+  tutupLaci();
+  const cek = await sb.rpc("boleh_hapus_akun");
+  if (cek.error) { alert("Belum bisa memeriksa akun. Coba lagi."); return; }
+  if (cek.data) { alert(cek.data); return; }
+  if (prompt("Akun, postingan, pesan, lamaran, dan lowongan milikmu akan DIHAPUS PERMANEN dan tidak bisa dikembalikan.\nKetik HAPUS untuk lanjut.") !== "HAPUS") return;
+  const uid = sesi.user.id;
+  for (const nama of ["foto-profil", "foto-toko", "postingan"]) {
+    for (let n = 0; n < 50; n++) {
+      const d = await sb.storage.from(nama).list(uid, { limit: 100 });
+      if (d.error) { alert("Gagal membaca foto. Akun belum dihapus."); return; }
+      if (!d.data.length) break;
+      const h = await sb.storage.from(nama).remove(d.data.map(function (f) { return uid + "/" + f.name; }));
+      if (h.error || !h.data.length) { alert("Gagal menghapus foto. Akun belum dihapus."); return; }
+    }
+  }
+  const r = await sb.rpc("hapus_akun_saya");
+  if (r.error) { alert("Gagal menghapus akun: " + r.error.message); return; }
+  await sb.auth.signOut({ scope: "local" });
+  alert("Akunmu sudah dihapus.");
+  location.reload();
+}
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>
