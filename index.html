@@ -3842,7 +3842,7 @@ async function hapusAkun() {
   const cek = await sb.rpc("boleh_hapus_akun");
   if (cek.error) { alert("Belum bisa memeriksa akun. Coba lagi."); return; }
   if (cek.data) { alert(cek.data); return; }
-  if (prompt("Akun, postingan, pesan, lamaran, dan lowongan milikmu akan DIHAPUS PERMANEN dan tidak bisa dikembalikan.\nKetik HAPUS untuk lanjut.") !== "HAPUS") return;
+  if (!(await yakinHapus())) return;
   const uid = sesi.user.id;
   for (const nama of ["foto-profil", "foto-toko", "postingan"]) {
     for (let n = 0; n < 50; n++) {
@@ -3858,6 +3858,28 @@ async function hapusAkun() {
   await sb.auth.signOut({ scope: "local" });
   alert("Akunmu sudah dihapus.");
   location.reload();
+}
+
+// ===== PATCH 29: KONFIRMASI HAPUS DENGAN HITUNG MUNDUR =====
+function yakinHapus() {
+  return new Promise(function (selesai) {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:9998;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px";
+    d.innerHTML = '<div style="background:#fff;color:#17243a;border-radius:18px;padding:22px;max-width:360px;width:100%"><h3>Yakin hapus akun?</h3><p style="margin:10px 0 18px">Semua datamu hilang permanen dan tidak bisa dikembalikan.</p><button type="button" style="width:100%;margin-bottom:8px">Batal</button><button type="button" style="width:100%;background:#b91c1c" disabled></button></div>';
+    const b = d.querySelectorAll("button");
+    let sisa = 10;
+    function tulis() {
+      b[1].textContent = sisa > 0 ? "Tunggu " + sisa + " detik" : "Ya, hapus akun";
+      b[1].disabled = sisa > 0;
+      b[1].style.opacity = sisa > 0 ? ".5" : "1";
+    }
+    const jam = setInterval(function () { sisa--; tulis(); if (sisa <= 0) clearInterval(jam); }, 1000);
+    function tutup(ya) { clearInterval(jam); d.remove(); selesai(ya); }
+    b[0].onclick = function () { tutup(false); };
+    b[1].onclick = function () { tutup(true); };
+    tulis();
+    document.body.appendChild(d);
+  });
 }
 </script>
 
