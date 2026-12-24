@@ -267,7 +267,7 @@
 @keyframes swalMasuk { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 </style>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   </head>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  <body>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  <body><div id="pembuka" style="position:fixed;inset:0;z-index:9999;background:#123b72;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:bold 28px sans-serif;transition:clip-path .7s ease-in;clip-path:circle(150% at 50% 50%)"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="52" cy="52" r="38" fill="none" stroke="#fff" stroke-width="9"/><path d="M80 80l26 26" stroke="#5fd3b3" stroke-width="13" stroke-linecap="round"/><rect x="32" y="44" width="40" height="28" rx="6" fill="#5fd3b3"/><path d="M43 44v-5a4 4 0 014-4h10a4 4 0 014 4v5" fill="none" stroke="#5fd3b3" stroke-width="5"/></svg><div>SEPUTAR <span style="color:#5fd3b3">LOKER</span></div></div><script>setTimeout(function(){var p=document.getElementById("pembuka");if(!p)return;p.style.clipPath="circle(0 at 50% 50%)";setTimeout(function(){p.remove()},750)},1400)</script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   <header>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     <div class="logo">SEPUTAR <span>LOKER</span></div>
@@ -3654,6 +3654,144 @@ updateAuthUI = function () {
   if (document.getElementById("secHome").style.display === "block") muatHome();
 };
 pilihTabUtama("home");
+
+// ===== BILAH SAMPING, PENGATURAN, PROFIL ORANG, IKLAN =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#tabUtama{position:fixed!important;right:6px;top:50%;transform:translateY(-50%);flex-direction:column;gap:6px;border:1px solid #e2e8f0;border-radius:30px;padding:6px;box-shadow:0 8px 24px #0002;background:#fff}#tabUtama button{width:46px;height:46px;padding:0;border-radius:50%;position:relative;overflow:hidden}#tabUtama span{border:0;padding:0}#tabUtama b{display:none!important}#tabUtama .on{background:#e8f0fc}main{padding-right:60px}#dmBtn,#authLink,#profilLink,nav .avatar{display:none!important}.ikonAtas{background:none;color:#fff;padding:6px 8px;vertical-align:middle;position:relative;overflow:hidden;border-radius:50%}.air{position:absolute;width:12px;height:12px;border-radius:50%;background:#5aa9ff88;pointer-events:none;animation:sebar .6s ease-out forwards}@keyframes sebar{to{transform:scale(8);opacity:0}}#laci{position:fixed;right:8px;top:70px;z-index:14;background:#fff;border-radius:20px;padding:8px;box-shadow:0 14px 34px #0004;width:250px;max-height:75vh;overflow:auto;display:none;transform-origin:top right;animation:gelembung .5s cubic-bezier(.3,1.6,.5,1)}#laci button{display:block;width:100%;background:none;color:#17243a;text-align:left;padding:12px;position:relative;overflow:hidden;border-radius:14px}@keyframes gelembung{from{transform:scale(.1);border-radius:50%}}html.gelap{filter:invert(.92) hue-rotate(180deg);background:#fff}html.gelap img,html.gelap video{filter:invert(1) hue-rotate(180deg)}html.besar{font-size:120%}html.besar body{zoom:1.12}html.tenang *{animation:none!important;transition:none!important}html.f-serif body,html.f-serif button{font-family:Georgia,serif}html.f-bulat body,html.f-bulat button{font-family:Trebuchet MS,Verdana,sans-serif}';
+  document.head.appendChild(c);
+})();
+document.addEventListener("pointerdown", function (e) {
+  const b = e.target.closest("#tabUtama button,.ikonAtas,#laci button");
+  if (!b) return;
+  const r = b.getBoundingClientRect(), a = document.createElement("i");
+  a.className = "air"; a.style.left = (e.clientX - r.left - 6) + "px"; a.style.top = (e.clientY - r.top - 6) + "px";
+  b.appendChild(a); setTimeout(function () { a.remove(); }, 650);
+});
+document.getElementById("tabUtama").insertAdjacentHTML("beforeend", '<button data-tab="chat" aria-label="Messenger" onclick="pilihTabUtama(\'chat\')"><span>' + garis('<path d="M21 3L3 10.500l7 3 3 7.500zM10 13.500L21 3"/>') + '</span></button>');
+document.getElementById("dmBtn").insertAdjacentHTML("afterend", '<label class="ikonAtas" aria-label="Kamera" style="display:inline-block;cursor:pointer">' + garis('<path d="M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/><circle cx="12" cy="13" r="4"/>', 28) + '<input id="kameraAtas" type="file" accept="image/*" capture="environment" hidden></label><button class="ikonAtas" aria-label="Menu" onclick="bukaPengaturan()">' + garis('<path d="M4 6h16M4 12h16M4 18h16"/>', 28) + '</button>');
+document.getElementById("kameraAtas").addEventListener("change", function () {
+  if (!this.files.length) return;
+  if (!sesi) { openAuth(); return; }
+  bukaPost(); document.getElementById("psJenis").style.display = "";
+  const d = new DataTransfer(); d.items.add(this.files[0]); document.getElementById("psFoto").files = d.files;
+  this.value = "";
+});
+function baca(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+function simpanAtur(k, v) { try { localStorage.setItem(k, v); } catch (e) {} terapkanAtur(); }
+function terapkanAtur() {
+  const h = document.documentElement.classList;
+  ["gelap", "besar", "tenang"].forEach(function (k) { h.toggle(k, baca(k) === "1"); });
+  h.toggle("f-serif", baca("fon") === "serif"); h.toggle("f-bulat", baca("fon") === "bulat");
+}
+terapkanAtur();
+document.body.insertAdjacentHTML("beforeend", '<div id="laci"></div>');
+const laci = document.getElementById("laci");
+function isiLaci(daftar) {
+  laci.innerHTML = "";
+  daftar.forEach(function (d) { const b = document.createElement("button"); b.textContent = d[0]; b.onclick = function (e) { e.stopPropagation(); d[1](); }; laci.appendChild(b); });
+}
+function tutupLaci() { laci.style.display = "none"; }
+function menuUtama() {
+  function saklar(nama, k) { return [nama + (baca(k) === "1" ? "  ✓" : ""), function () { simpanAtur(k, baca(k) === "1" ? "" : "1"); menuUtama(); }]; }
+  const kembali = ["← Kembali", menuUtama];
+  const daftar = [
+    ["👤 Profil", function () { tutupLaci(); if (sesi) pilihTabUtama("beranda"); else openAuth(); }],
+    ["🔒 Privasi", function () { tutupLaci(); pilihTabUtama("chat"); pilihSub("teman"); document.getElementById("izinCari").scrollIntoView(); }],
+    ["🌐 Bahasa", function () { isiLaci([kembali, ["Bahasa Indonesia  ✓", menuUtama], ["English (masih dikembangkan)", menuUtama]]); }],
+    ["♿ Aksesibilitas", function () { isiLaci([kembali, saklar("Teks besar", "besar"), saklar("Kurangi animasi", "tenang")]); }],
+    saklar("🌙 Tema gelap", "gelap"),
+    ["🔤 Gaya font", function () { isiLaci([kembali].concat([["Standar", ""], ["Serif", "serif"], ["Bulat", "bulat"]].map(function (f) { return [f[0] + (baca("fon") === f[1] ? "  ✓" : ""), function () { simpanAtur("fon", f[1]); menuUtama(); }]; }))); }],
+    ["ℹ️ Tentang", function () { location.href = "tentang.html"; }],
+    ["📄 Kebijakan privasi", function () { location.href = "tentang.html#privasi"; }]
+  ];
+  daftar.push(sesi ? ["🚪 Keluar", function () { if (confirm("Keluar dari akun?")) { tutupLaci(); sb.auth.signOut(); } }] : ["🔑 Masuk", function () { tutupLaci(); openAuth(); }]);
+  isiLaci(daftar);
+}
+function bukaPengaturan() { if (laci.style.display === "block") { tutupLaci(); return; } menuUtama(); laci.style.display = "block"; }
+document.addEventListener("click", function (e) { if (!e.target.closest('#laci,[aria-label="Menu"]')) tutupLaci(); });
+
+bukaKartu = async function (id) {
+  if (!sesi) { openAuth(); return; }
+  tutupKartu();
+  const h = document.getElementById("halData");
+  h.style.setProperty("--x", "50%"); h.style.setProperty("--y", "40%"); h.classList.add("buka"); jejak = [];
+  const [r, p, t, n] = await Promise.all([sb.rpc("profil_publik", { p: id }), sb.from("beranda").select("*").eq("pemilik", id).order("created_at", { ascending: false }), sb.rpc("daftar_teman"), sb.rpc("jumlah_teman", { p: id })]);
+  tampilData("Profil", function (el) {
+    if (r.error || !r.data.length) { el.innerHTML = "<p>Profil tidak tersedia.</p>"; return; }
+    const x = r.data[0], pos = (p.data || []).filter(function (y) { return y.jenis === "post" && y.pemilik === id; });
+    const f = (t.data || []).find(function (y) { return y.id === id; }), st = f ? f.status : "";
+    el.innerHTML = '<div class="atasProfil">' + fotoBulat(x.nama, x.foto) + '<div class="angka"><div><b>' + pos.length + '</b>postingan</div><div><b>' + Number(n.data || 0) + '</b>teman</div></div></div><h3>' + esc(x.nama) + '</h3><p>' + esc(x.bio) + '</p><div class="tombolProfil"></div>' + (pos.length ? '<div id="kisi"></div>' : "<p>Belum ada postingan yang bisa kamu lihat.</p>");
+    const w = el.querySelector(".tombolProfil");
+    async function ubah(fungsi) { await ubahTeman(fungsi, id); bukaKartu(id); }
+    if (st === "" || st === "masuk") tambahTombol(w, st ? "Terima pertemanan" : "Ajukan pertemanan", function () { ubah("tambah_teman"); });
+    if (st) tambahTombol(w, st === "masuk" ? "Tolak" : st === "teman" ? "Hapus teman" : "Batalkan ajuan", function () { ubah("hapus_teman"); });
+    tambahTombol(w, "Kirim pesan", function () { h.classList.remove("buka"); pilihTabUtama("chat"); bukaRuang(id, x.nama); });
+    tambahTombol(w, "Laporkan nama", function () { laporAkun(id, "Nama akun tidak pantas"); });
+    tambahTombol(w, "Laporkan foto", function () { laporAkun(id, "Foto profil tidak pantas"); });
+    pos.forEach(function (q) {
+      const b = document.createElement("button");
+      if (/^https:\/\/[^"'() ]+$/.test(q.foto_url || "")) b.style.backgroundImage = "url(" + q.foto_url + ")"; else b.textContent = String(q.teks || "").slice(0, 60);
+      b.onclick = function () {
+        const m = document.getElementById("isiKartu"); document.getElementById("kartuModal").classList.add("show");
+        async function ulang() { await gambarKiriman(m, [q], ulang, ""); }
+        ulang();
+      };
+      el.querySelector("#kisi").appendChild(b);
+    });
+  });
+};
+const _barisTeman26 = barisTeman;
+barisTeman = function (wadah, x, status) {
+  _barisTeman26(wadah, x, status);
+  const d = wadah.lastChild;
+  d.querySelector("b").style.cursor = "pointer";
+  d.addEventListener("click", function (e) { if (!e.target.closest("button")) bukaKartu(x.id); });
+  d.querySelector("b").onclick = null;
+};
+
+async function muatIklan(el) {
+  const r = await sb.from("iklan").select("*").order("created_at", { ascending: false });
+  if (tabCari !== "iklan") return;
+  const data = (r.data || []).filter(function (x) { return x.aktif && /^https:\/\//.test(x.tautan); });
+  el.innerHTML = data.length ? "" : "<p>Iklan masih dalam tahap pengembangan.</p>";
+  data.forEach(function (x) {
+    const a = document.createElement("a"); a.className = "kiriman"; a.style.display = "block"; a.href = x.tautan; a.target = "_blank"; a.rel = "noopener noreferrer sponsored";
+    a.innerHTML = "<small>Iklan</small><br><b>" + esc(x.judul) + "</b>"; el.appendChild(a);
+  });
+}
+const _pilihCari26 = pilihCari;
+pilihCari = async function (k) {
+  if (k !== "iklan") return _pilihCari26(k);
+  tabCari = k;
+  document.querySelectorAll("#subCari button").forEach(function (b) { b.classList.toggle("on", b.dataset.c === k); });
+  await muatIklan(document.getElementById("isiCari"));
+};
+async function kelolaIklan() {
+  const el = document.getElementById("isiKartu");
+  document.getElementById("kartuModal").classList.add("show");
+  el.innerHTML = '<h3>Kelola iklan</h3><input id="ikJudul" maxlength="80" placeholder="Judul iklan" style="width:100%;padding:10px"><input id="ikTaut" placeholder="https://..." style="width:100%;padding:10px;margin:8px 0"><button id="ikTambah" style="width:100%">Tayangkan</button><div id="ikDaftar"></div>';
+  el.querySelector("#ikTambah").onclick = async function () {
+    const r = await sb.from("iklan").insert({ judul: el.querySelector("#ikJudul").value.trim(), tautan: el.querySelector("#ikTaut").value.trim() });
+    if (r.error) alert("Gagal. Judul minimal 3 huruf dan tautan diawali https://"); else kelolaIklan();
+  };
+  const r = await sb.from("iklan").select("*").order("created_at", { ascending: false });
+  (r.data || []).forEach(function (x) {
+    const d = document.createElement("div"); d.className = "barisTeman";
+    d.innerHTML = "<b>" + esc(x.judul) + (x.aktif ? "" : " (dimatikan)") + "<br><small>" + esc(x.tautan) + "</small></b>";
+    tambahTombol(d, x.aktif ? "Matikan" : "Tayangkan", async function () { await sb.from("iklan").update({ aktif: !x.aktif }).eq("id", x.id); kelolaIklan(); });
+    tambahTombol(d, "Hapus", async function () { if (confirm("Hapus iklan ini?")) { await sb.from("iklan").delete().eq("id", x.id); kelolaIklan(); } });
+    el.querySelector("#ikDaftar").appendChild(d);
+  });
+}
+const _muatNotif26 = muatNotif;
+muatNotif = async function () {
+  await _muatNotif26();
+  if (profil && profil.is_admin) {
+    const b = document.createElement("button"); b.textContent = "📈 Iklan: kelola iklan yang tayang"; b.style.cssText = "width:100%;text-align:left"; b.onclick = kelolaIklan;
+    document.getElementById("secNotif").prepend(b);
+  }
+};
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>
