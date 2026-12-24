@@ -756,7 +756,7 @@ function authStatus(teks, ok) {
 }
 function pesanAuth(err) {
   const m = String((err && err.message) || "").toLowerCase();
-  if (m.includes("invalid login")) return "Email atau kata sandi salah.";
+  if (m.includes("invalid login")) return "Email atau kata sandi salah, atau akun belum terdaftar.";
   if (m.includes("already registered")) return "Email ini sudah terdaftar. Silakan masuk.";
   if (m.includes("password")) return "Kata sandi kurang kuat atau tidak sesuai syarat.";
   if (m.includes("rate limit")) return "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.";
