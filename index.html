@@ -2340,6 +2340,960 @@ function jawabSpam(ya) {
   const i = lamarDitahan; lamarDitahan = null;
   if (ya && i !== null) _bukaLamarW(i);
 }
+
+// ===== POSTINGAN DAN STORY =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#fab{position:fixed;right:20px;bottom:24px;width:60px;height:60px;border-radius:50%;background:#1d6fe0;color:#fff;font-size:34px;line-height:1;padding:0;z-index:9;box-shadow:0 6px 16px #0005}.feed{columns:2 240px;column-gap:14px;margin-bottom:28px}.post{break-inside:avoid;background:#fff;border:1px solid #e8edf4;border-radius:14px;padding:12px;margin-bottom:14px}.post img.isi{width:100%;border-radius:10px;margin-top:8px}.post .siapa{font-weight:bold}.post .teks{white-space:pre-wrap;overflow-wrap:anywhere}.post button{padding:5px 12px;margin-top:8px;background:#e8edf4;color:#17243a}.post.story{border:2px solid #1d6fe0}#psModal textarea,#psModal select,#psModal input{width:100%;margin:6px 0;padding:10px;font:inherit}';
+  document.head.appendChild(c);
+})();
+document.getElementById("lowongan").insertAdjacentHTML("beforebegin", '<section id="berandaPost"><div class="section-title"><h2>Beranda</h2></div><div id="feed" class="feed"></div></section>');
+document.body.insertAdjacentHTML("beforeend", '<button id="fab" aria-label="Buat postingan" onclick="bukaPost()">+</button><div class="modal" id="psModal"><div class="modal-content"><button class="close" onclick="tutupPost()">Tutup</button><h2>Buat postingan</h2><select id="psJenis"><option value="post">Postingan (tetap ada)</option><option value="story">Story (24 jam)</option></select><textarea id="psTeks" rows="4" maxlength="500" placeholder="Tulis sesuatu..."></textarea><input id="psFoto" type="file" accept="image/jpeg,image/png,image/webp"><p id="psStatus" style="color:#c0392b"></p><button id="psKirim" style="width:100%" onclick="kirimPost()">Kirim</button></div></div>');
+let posData = [];
+function bukaPost() {
+  if (!sesi) { openAuth(); return; }
+  document.getElementById("psStatus").textContent = "";
+  document.getElementById("psModal").classList.add("show");
+}
+function tutupPost() { document.getElementById("psModal").classList.remove("show"); }
+async function muatPost() {
+  if (!sb) return;
+  const el = document.getElementById("feed");
+  const r = await sb.from("beranda").select("*").order("created_at", { ascending: false }).limit(30);
+  if (r.error) { el.textContent = "Postingan gagal dimuat."; return; }
+  posData = r.data;
+  const adm = !!(profil && profil.is_admin);
+  el.innerHTML = posData.length ? posData.map(function (p, i) {
+    return '<article class="post' + (p.jenis === "story" ? " story" : "") + '"><div class="siapa">' + esc(p.nama) + (p.jenis === "story" ? " · Story" : "") + '</div><small>' + esc(new Date(p.created_at).toLocaleString("id-ID")) + '</small>' +
+      (p.teks ? '<p class="teks">' + esc(p.teks) + '</p>' : "") +
+      (p.foto_url ? '<img class="isi" alt="Foto postingan" src="' + esc(p.foto_url) + '">' : "") +
+      (p.milik_saya || adm ? '<button onclick="hapusPost(' + i + ')">Hapus</button> ' : "") +
+      (sesi && !p.milik_saya ? '<button onclick="laporPost(' + i + ')">Laporkan</button>' : "") + '</article>';
+  }).join("") : "<p>Belum ada postingan. Tekan + untuk membuat.</p>";
+}
+async function kirimPost() {
+  const st = document.getElementById("psStatus"), tombol = document.getElementById("psKirim");
+  const teks = document.getElementById("psTeks").value.trim(), f = document.getElementById("psFoto").files[0];
+  if (!sesi) { st.textContent = "Masuk dulu."; return; }
+  if (!teks && !f) { st.textContent = "Isi tulisan atau pilih foto."; return; }
+  tombol.disabled = true; st.textContent = "Mengirim...";
+  let path = null;
+  try {
+    let url = null;
+    if (f) {
+      const blob = await kecilkanFoto(f);
+      path = sesi.user.id + "/" + Date.now() + ".jpg";
+      const up = await sb.storage.from("postingan").upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      url = SUPABASE_URL + "/storage/v1/object/public/postingan/" + path;
+    }
+    const r = await sb.from("postingan").insert({ jenis: document.getElementById("psJenis").value, teks: teks || null, foto_url: url });
+    if (r.error) throw r.error;
+    document.getElementById("psTeks").value = ""; document.getElementById("psFoto").value = "";
+    tutupPost(); await muatPost();
+  } catch (e) {
+    if (path) await sb.storage.from("postingan").remove([path]);
+    const m = String((e && e.message) || "");
+    st.textContent = /batas_postingan/.test(m) ? "Batas 10 postingan per hari sudah tercapai." : /akun_diblokir/.test(m) ? "Akunmu diblokir admin." : "Gagal mengirim. Jangan menulis KTP/KK/NIK/NPWP. (" + m.slice(0, 100) + ")";
+  }
+  tombol.disabled = false;
+}
+async function hapusPost(i) {
+  const p = posData[i]; if (!p || !confirm("Hapus postingan ini?")) return;
+  if (p.foto_url) {
+    const path = p.foto_url.split("/public/postingan/")[1];
+    const h = await sb.storage.from("postingan").remove([path]);
+    if (h.error || !h.data || !h.data.length) { alert("Foto gagal dihapus, postingan belum dihapus."); return; }
+  }
+  const r = await sb.from("postingan").delete().eq("id", p.id);
+  if (r.error) { alert("Gagal menghapus."); return; }
+  await muatPost();
+}
+async function laporPost(i) {
+  const p = posData[i]; if (!p) return;
+  const a = prompt("Alasan laporan (minimal 10 huruf):");
+  if (a === null) return;
+  if (a.trim().length < 10) { alert("Alasan minimal 10 huruf."); return; }
+  const r = await sb.rpc("lapor_akun", { p_jenis: "postingan", p_id: p.id, p_alasan: a.trim().slice(0, 500) });
+  alert(r.error ? "Laporan gagal dikirim." : "Laporan terkirim.");
+}
+const _updateAuthUIPost = updateAuthUI;
+updateAuthUI = function () { _updateAuthUIPost(); muatPost(); };
+muatPost();
+
+// ===== MENU + ANIMASI AIR =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#fab{transition:transform .35s cubic-bezier(.3,1.6,.5,1),background .3s}#fab.buka{transform:rotate(45deg);background:#17243a}#fab.riak{animation:riak .6s ease-out}@keyframes riak{from{box-shadow:0 0 0 0 #1d6fe0aa}to{box-shadow:0 0 0 26px #1d6fe000}}#menuPlus{position:fixed;right:20px;bottom:96px;width:200px;z-index:9;background:linear-gradient(160deg,#2b86f0,#1d5fc4);padding:8px;border-radius:18px;box-shadow:0 10px 26px #0004;transform-origin:calc(100% - 30px) calc(100% + 42px);transform:scale(0);border-radius:50%;visibility:hidden;transition:transform .25s,visibility .25s,border-radius .25s}#menuPlus.buka{transform:scale(1);border-radius:18px;visibility:visible;animation:air .55s ease-out}@keyframes air{0%{transform:scale(.1);border-radius:50%}45%{transform:scale(1.07,.94);border-radius:42% 58% 30% 46%/55% 35% 50% 40%}70%{transform:scale(.97,1.04);border-radius:26px 14px 24px 16px}100%{transform:scale(1);border-radius:18px}}#menuPlus button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;background:none;color:#fff;font-size:15px;text-align:left}';
+  document.head.appendChild(c);
+})();
+const IKON_PENA = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5C12 4 6.5 9 6 18c9-.5 14-6 14.5-14.5zM3 21l12-12M10 14h6"/></svg>';
+const IKON_STATUS = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10" stroke-dasharray="11 4.7"/><circle cx="12" cy="12" r="5" stroke-dasharray="6 4.47"/></svg>';
+document.body.insertAdjacentHTML("beforeend", '<div id="menuPlus"><button id="mpLoker" onclick="pilihPlus(\'loker\')">' + IKON_PENA + 'Buat lowongan</button><button onclick="pilihPlus(\'status\')">' + IKON_STATUS + 'Status</button></div>');
+const fab = document.getElementById("fab"), menuPlus = document.getElementById("menuPlus");
+function tutupMenuPlus() { fab.classList.remove("buka"); menuPlus.classList.remove("buka"); fab.setAttribute("aria-label", "Buka menu"); }
+function bukaMenuPlus() {
+  if (menuPlus.classList.contains("buka")) { tutupMenuPlus(); return; }
+  document.getElementById("mpLoker").style.display = (sesi && profil && profil.role === "pemberi_kerja") ? "" : "none";
+  fab.classList.remove("riak"); void fab.offsetWidth;
+  fab.classList.add("buka", "riak"); menuPlus.classList.add("buka");
+  fab.setAttribute("aria-label", "Tutup menu");
+}
+function pilihPlus(p) {
+  tutupMenuPlus();
+  if (p === "loker") { bukaPasang(); return; }
+  bukaPost();
+  document.getElementById("psJenis").value = "story";
+}
+fab.onclick = bukaMenuPlus;
+document.addEventListener("click", function (e) { if (!e.target.closest("#fab, #menuPlus")) tutupMenuPlus(); });
+
+// ===== TAB UTAMA DAN IKON MENU =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = 'nav a[href="#lowongan"],#pasangLink{display:none!important}.nav-ikon{display:inline-flex;flex-direction:column;align-items:center;gap:2px;vertical-align:middle;font-size:11px;line-height:1.2}#tabUtama{display:flex;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:8}#tabUtama button{flex:1;background:none;color:#64748b;border-radius:0;padding:14px 6px 0;font-size:15px}#tabUtama span{display:inline-block;padding-bottom:10px;border-bottom:4px solid transparent}#tabUtama .on{color:#0f172a}#tabUtama .on span{border-bottom-color:#1d6fe0}';
+  document.head.appendChild(c);
+  const kotak = document.getElementById("notifLink");
+  if (kotak) { kotak.classList.add("nav-ikon"); kotak.insertAdjacentHTML("beforeend", "<span>Kotak masuk</span>"); }
+  const dasbor = document.getElementById("dasborLink");
+  if (dasbor) { dasbor.classList.add("nav-ikon"); dasbor.setAttribute("aria-label", "Dasbor"); dasbor.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg><span>Dasbor</span>'; }
+})();
+document.querySelector("header").insertAdjacentHTML("afterend", '<div id="tabUtama">' + [["beranda", "Beranda"], ["chat", "Chat"], ["lowongan", "Lowongan"]].map(function (t) { return '<button data-tab="' + t[0] + '" onclick="pilihTabUtama(\'' + t[0] + '\')"><span>' + t[1] + '</span></button>'; }).join("") + '</div>');
+document.getElementById("berandaPost").insertAdjacentHTML("afterend", '<section id="chatKosong"><div class="section-title"><h2>Chat</h2><p>Fitur chat segera hadir.</p></div></section>');
+function pilihTabUtama(k) {
+  const atur = function (q, tampil) { const el = document.querySelector(q); if (el) el.style.display = tampil ? "" : "none"; };
+  [".hero", ".stats", "#lowongan", "#tentang"].forEach(function (q) { atur(q, k === "lowongan"); });
+  atur("#berandaPost", k === "beranda");
+  atur("#chatKosong", k === "chat");
+  document.querySelectorAll("#tabUtama button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === k); });
+  window.scrollTo(0, 0);
+}
+const _kirimPostTab = kirimPost;
+kirimPost = async function () {
+  await _kirimPostTab();
+  if (!document.getElementById("psModal").classList.contains("show")) pilihTabUtama("beranda");
+};
+pilihTabUtama("lowongan");
+
+// ===== REAKSI POSTINGAN DAN CHAT =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '.aksi{display:flex;justify-content:space-between;border-top:1px solid #eef2f7;margin-top:10px}.post .aksi button{display:flex;align-items:center;gap:5px;background:none;color:#64748b;padding:8px 2px;margin:0}.post .aksi button.suka{color:#e0245e}.post .aksi button.simpan{color:#1d6fe0}.aksi .on svg{fill:currentColor}.chat-item{display:block;width:100%;text-align:left;background:#fff;color:#17243a;border:1px solid #e8edf4;margin-bottom:8px}.bubble{max-width:80%;width:fit-content;padding:9px 13px;border-radius:16px;margin:6px 0;background:#e8edf4;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.saya{margin-left:auto;background:#1d6fe0;color:#fff}#chatIsi{height:50vh;overflow-y:auto}.baris{display:flex;gap:8px;margin:8px 0}';
+  document.head.appendChild(c);
+})();
+const IKON = { suka: '<path d="M12 20s-8-4.6-8-11a4.3 4.3 0 018-2.3A4.3 4.3 0 0120 9c0 6.400-8 11-8 11z"/>', lihat: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>', bagikan: '<path d="M8.5 11l7-4M8.500 13l7 4"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/>', simpan: '<path d="M6 3h12v18l-6-4-6 4z"/>' };
+let stat = {};
+const pengamat = new IntersectionObserver(function (daftar) {
+  daftar.forEach(function (e) { if (e.isIntersecting && sesi) { pengamat.unobserve(e.target); catat(e.target.dataset.id, "lihat"); } });
+}, { threshold: 0.6 });
+function catat(id, jenis) { return sb.from("reaksi").upsert({ post_id: id, jenis: jenis }, { onConflict: "post_id,user_id,jenis", ignoreDuplicates: true }).then(function (r) { return r; }); }
+function barisAksi(id) {
+  const t = stat[id] || {};
+  return ["suka", "lihat", "bagikan", "simpan"].map(function (k) {
+    const on = (k === "suka" && t.saya_suka) || (k === "simpan" && t.saya_simpan);
+    return '<button class="' + (on ? "on " + k : "") + '" aria-label="' + k + '" title="' + k + '" onclick="aksi(\'' + id + '\',\'' + k + '\')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">' + IKON[k] + '</svg>' + Number(t[k] || 0) + '</button>';
+  }).join("");
+}
+async function muatStat() {
+  const r = await sb.from("statistik").select("*").in("id", posData.map(function (p) { return p.id; }));
+  if (r.error) return;
+  r.data.forEach(function (x) { stat[x.id] = x; });
+  document.querySelectorAll("#feed .aksi").forEach(function (el) { el.innerHTML = barisAksi(el.dataset.id); });
+}
+const _muatPostR = muatPost;
+muatPost = async function () {
+  await _muatPostR();
+  if (!sb || !posData.length) return;
+  document.querySelectorAll("#feed article").forEach(function (a, i) {
+    const p = posData[i]; a.id = "post-" + p.id; a.dataset.id = p.id;
+    if (sesi && !p.milik_saya) a.insertAdjacentHTML("beforeend", ' <button onclick="mulaiChat(\'' + p.id + '\',null)">Chat</button>');
+    a.insertAdjacentHTML("beforeend", '<div class="aksi" data-id="' + p.id + '"></div>');
+    pengamat.observe(a);
+  });
+  await muatStat();
+};
+async function aksi(id, k) {
+  if (k === "lihat") return;
+  if (k === "bagikan") {
+    const url = location.origin + location.pathname + "#post-" + id;
+    try { if (navigator.share) await navigator.share({ url: url }); else { await navigator.clipboard.writeText(url); alert("Tautan disalin."); } } catch (e) { return; }
+    if (sesi) await catat(id, k);
+  } else {
+    if (!sesi) { openAuth(); return; }
+    const t = stat[id] || {};
+    if (k === "suka" ? t.saya_suka : t.saya_simpan) await sb.from("reaksi").delete().eq("post_id", id).eq("jenis", k).eq("user_id", sesi.user.id);
+    else await catat(id, k);
+  }
+  await muatStat();
+}
+const ruang = document.getElementById("chatKosong");
+ruang.innerHTML = '<div class="section-title"><h2>Chat</h2></div><div id="chatDaftarBox"><div class="baris"><input id="chatCari" placeholder="Username teman"><button onclick="mulaiChat(null,document.getElementById(\'chatCari\').value)">Chat</button></div><div id="chatDaftar"></div></div><div id="chatRuang" style="display:none"><div class="baris"><button onclick="tutupRuang()">Kembali</button><b id="chatNama" style="flex:1"></b><button onclick="laporChat()">Laporkan</button></div><div id="chatIsi"></div><div class="baris"><input id="chatTeks" maxlength="1000" placeholder="Tulis pesan..."><button onclick="kirimChat()">Kirim</button></div></div>';
+let lawan = null, pesanData = [];
+async function mulaiChat(post, username) {
+  if (!sesi) { openAuth(); return; }
+  const r = await sb.rpc("cari_chat", { p_post: post, p_username: String(username || "").replace("@", "").trim() || null });
+  if (r.error || !r.data.length) { alert("Akun tidak ditemukan."); return; }
+  pilihTabUtama("chat"); bukaRuang(r.data[0].id, r.data[0].nama);
+}
+async function bukaRuang(id, nama) {
+  lawan = id;
+  document.getElementById("chatDaftarBox").style.display = "none";
+  document.getElementById("chatRuang").style.display = "";
+  document.getElementById("chatNama").textContent = nama;
+  document.getElementById("chatIsi").innerHTML = "";
+  await muatPesan();
+}
+function tutupRuang() { lawan = null; document.getElementById("chatRuang").style.display = "none"; document.getElementById("chatDaftarBox").style.display = ""; muatChat(); }
+async function muatPesan() {
+  const id = lawan; if (!id || !sesi) return;
+  const me = sesi.user.id;
+  const r = await sb.from("pesan").select("*").or("and(dari.eq." + me + ",ke.eq." + id + "),and(dari.eq." + id + ",ke.eq." + me + ")").order("created_at", { ascending: false }).limit(100);
+  if (r.error || id !== lawan) return;
+  const lama = pesanData.length && pesanData[0].id;
+  pesanData = r.data;
+  const el = document.getElementById("chatIsi");
+  if (el.children.length && lama === (r.data[0] && r.data[0].id)) return;
+  el.innerHTML = r.data.slice().reverse().map(function (m) { return '<div class="bubble' + (m.dari === me ? " saya" : "") + '">' + esc(m.isi) + '</div>'; }).join("");
+  el.scrollTop = el.scrollHeight;
+  await sb.from("pesan").update({ dibaca: true }).eq("dari", id).eq("ke", me).eq("dibaca", false);
+}
+async function kirimChat() {
+  const inp = document.getElementById("chatTeks"), isi = inp.value.trim();
+  if (!isi || !lawan) return;
+  inp.value = "";
+  const r = await sb.rpc("kirim_pesan", { p_ke: lawan, p_isi: isi });
+  if (r.error) { inp.value = isi; alert("Pesan tidak terkirim (diblokir atau terlalu cepat)."); return; }
+  await muatPesan();
+}
+async function laporChat() {
+  const m = pesanData.find(function (x) { return x.dari === lawan; });
+  if (!m) { alert("Belum ada pesan dari akun ini."); return; }
+  const a = prompt("Alasan laporan (minimal 10 huruf):");
+  if (!a || a.trim().length < 10) return;
+  const r = await sb.rpc("lapor_akun", { p_jenis: "pesan", p_id: m.id, p_alasan: a.trim().slice(0, 500) });
+  alert(r.error ? "Laporan gagal." : "Laporan terkirim.");
+}
+async function muatChat() {
+  const el = document.getElementById("chatDaftar");
+  if (!sesi) { el.innerHTML = "<p>Masuk dulu untuk chat.</p>"; lawan = null; return; }
+  const r = await sb.rpc("daftar_chat");
+  if (r.error) { el.textContent = "Chat gagal dimuat."; return; }
+  el.innerHTML = "";
+  r.data.forEach(function (x) {
+    const b = document.createElement("button"); b.className = "chat-item";
+    b.textContent = x.nama + (x.baru > 0 ? " (" + x.baru + " baru)" : "") + " : " + x.isi.slice(0, 60);
+    b.onclick = function () { bukaRuang(x.id, x.nama); };
+    el.appendChild(b);
+  });
+  if (!r.data.length) el.innerHTML = "<p>Belum ada percakapan.</p>";
+}
+const _pilihTabC = pilihTabUtama;
+pilihTabUtama = function (k) { _pilihTabC(k); if (k === "chat" && !lawan) muatChat(); };
+setInterval(function () { if (ruang.style.display !== "none" && !document.hidden) { if (lawan) muatPesan(); else muatChat(); } }, 5000);
+muatPost().then(function () {
+  if (location.hash.indexOf("#post-") === 0) { pilihTabUtama("beranda"); const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+});
+
+// ===== MESSENGER, HALAMAN LOWONGAN, MENU TAMBAHAN =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#nomorHal{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:18px 0}#nomorHal button{padding:9px 14px;background:#e8edf4;color:#17243a}#nomorHal button.on{background:#1d6fe0;color:#fff}#halSegera{position:fixed;inset:0;background:#f5f7fb;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}#menuPlus a{display:flex;align-items:center;gap:12px;padding:11px 10px;color:#fff;font-size:15px;font-weight:bold;text-decoration:none}#chatFilter{width:100%;margin-bottom:10px}';
+  document.head.appendChild(c);
+})();
+document.querySelector("#tabUtama [data-tab=chat] span").textContent = "Messenger";
+document.querySelector("#chatKosong h2").textContent = "Messenger";
+const _pilihTab13 = pilihTabUtama;
+pilihTabUtama = function (k) { _pilihTab13(k); const f = document.querySelector("footer"); if (f) f.style.display = k === "chat" ? "none" : ""; };
+
+document.getElementById("chatDaftar").insertAdjacentHTML("beforebegin", '<input id="chatFilter" type="search" placeholder="Cari isi chat lama..."><div id="chatHasil"></div>');
+let cariKe = 0;
+document.getElementById("chatFilter").addEventListener("input", async function () {
+  const q = this.value.trim(), giliran = ++cariKe, hasil = document.getElementById("chatHasil"), daftar = document.getElementById("chatDaftar");
+  daftar.style.display = q ? "none" : "";
+  if (!q || !sesi) { hasil.innerHTML = ""; return; }
+  const r = await sb.from("pesan").select("*").ilike("isi", "%" + q.replace(/[%_\\]/g, "\\$&") + "%").order("created_at", { ascending: false }).limit(30);
+  const d = await sb.rpc("daftar_chat");
+  if (giliran !== cariKe) return;
+  hasil.innerHTML = "";
+  if (r.error || d.error) { hasil.textContent = "Pencarian gagal."; return; }
+  r.data.forEach(function (m) {
+    const saya = m.dari === sesi.user.id, id = saya ? m.ke : m.dari;
+    const x = d.data.find(function (a) { return a.id === id; }), nama = x ? x.nama : "Akun";
+    const b = document.createElement("button"); b.className = "chat-item";
+    b.textContent = (saya ? "Kamu ke " + nama : nama) + " : " + m.isi.slice(0, 80);
+    b.onclick = function () { bukaRuang(id, nama); };
+    hasil.appendChild(b);
+  });
+  if (!r.data.length) hasil.textContent = "Tidak ditemukan.";
+});
+
+const PER_HAL = 10;
+let halaman = 1;
+const daftarKerja = document.getElementById("jobList");
+daftarKerja.insertAdjacentHTML("afterend", '<div id="nomorHal"></div>');
+function bagiHalaman() {
+  const kartu = daftarKerja.querySelectorAll(".job"), total = Math.ceil(kartu.length / PER_HAL), nav = document.getElementById("nomorHal");
+  halaman = Math.min(halaman, total || 1);
+  kartu.forEach(function (k, i) { k.style.display = Math.floor(i / PER_HAL) === halaman - 1 ? "" : "none"; });
+  nav.innerHTML = "";
+  if (total < 2) return;
+  for (let n = 1; n <= total; n++) {
+    const b = document.createElement("button"); b.textContent = n; if (n === halaman) b.className = "on";
+    b.onclick = function () { halaman = n; bagiHalaman(); document.getElementById("lowongan").scrollIntoView(); };
+    nav.appendChild(b);
+  }
+}
+new MutationObserver(function () { halaman = 1; bagiHalaman(); }).observe(daftarKerja, { childList: true });
+bagiHalaman();
+
+const IKON_FOTO = '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="1" y="3" width="22" height="18" rx="5" fill="#bfe6ff"/><circle cx="16.500" cy="8.500" r="2.500" fill="#ffc44d"/><path d="M1 17l7-8 8 11H6a5 5 0 01-5-3z" fill="#2f9e74"/><path d="M9 20l7-8 7 6c-1 2-3 3-5 3z" fill="#1f7a5a"/></svg>';
+document.getElementById("menuPlus").insertAdjacentHTML("beforeend", '<button onclick="halamanSegera()">' + IKON_FOTO + 'Postingan</button><a href="mailto:laporan.report.01@gmail.com?subject=Pesan%20dan%20saran%20Seputar%20Loker"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>Pesan &amp; saran</a>');
+document.body.insertAdjacentHTML("beforeend", '<div id="halSegera">' + IKON_FOTO.replace('width="24" height="24"', 'width="120" height="120"') + '<h2>Postingan</h2><p>Fitur ini masih dalam tahap pengembangan.</p><button onclick="document.getElementById(\'halSegera\').style.display=\'none\'">Kembali</button></div>');
+function halamanSegera() { tutupMenuPlus(); document.getElementById("halSegera").style.display = "flex"; }
+
+// ===== IKON TAB DAN SUB-MENU MESSENGER =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#tabUtama span{display:inline-flex;align-items:center;gap:8px}#tabUtama span b{display:none}#tabUtama .on span b{display:inline}#tabUtama .on svg{color:#1d6fe0}#subChat{display:flex;gap:8px;margin-bottom:14px}#subChat button{flex:1;background:#e8edf4;color:#17243a;border-radius:20px}#subChat button.on{background:#1d6fe0;color:#fff}';
+  document.head.appendChild(c);
+})();
+function garis(isi, ukuran) { return '<svg width="' + (ukuran || 26) + '" height="' + (ukuran || 26) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + isi + '</svg>'; }
+const IKON_TAB = {
+  beranda: ['<path d="M3 11l9-8 9 8M5 9.5V20a1 1 0 001 1h12a1 1 0 001-1V9.5M9.5 21v-6h5v6"/>', "Beranda"],
+  chat: ['<path d="M21 3L3 10.5l7 3 3 7.5zM10 13.5L21 3"/>', "Messenger"],
+  lowongan: ['<path d="M5 3h13v18H6a3 3 0 01-3-3V8h2M8 7h7v4H8zM8 15h7M8 18h5"/>', "Lowongan"]
+};
+document.querySelectorAll("#tabUtama button").forEach(function (b) {
+  const t = IKON_TAB[b.getAttribute("data-tab")];
+  b.setAttribute("aria-label", t[1]);
+  b.querySelector("span").innerHTML = garis(t[0]) + "<b>" + t[1] + "</b>";
+});
+const IKON_GAMBAR = '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/>';
+const tombolPost = document.querySelector('#menuPlus button[onclick="halamanSegera()"]');
+if (tombolPost) tombolPost.innerHTML = garis(IKON_GAMBAR, 24) + "Postingan";
+const gambarBesar = document.querySelector("#halSegera svg");
+if (gambarBesar) gambarBesar.outerHTML = '<span style="color:#1d6fe0">' + garis(IKON_GAMBAR, 96) + '</span>';
+
+document.getElementById("chatDaftarBox").insertAdjacentHTML("beforebegin", '<div id="subChat"><button data-sub="chat" onclick="pilihSub(\'chat\')">Chat</button><button data-sub="grup" onclick="pilihSub(\'grup\')">Grup</button><button data-sub="status" onclick="pilihSub(\'status\')">Status</button></div><p id="subSegera" style="display:none"></p>');
+function pilihSub(k) {
+  document.getElementById("chatDaftarBox").style.display = k === "chat" ? "" : "none";
+  const p = document.getElementById("subSegera");
+  p.style.display = k === "chat" ? "none" : "";
+  p.textContent = (k === "grup" ? "Grup" : "Status teman") + " masih dalam tahap pengembangan.";
+  document.querySelectorAll("#subChat button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-sub") === k); });
+}
+const _bukaRuang14 = bukaRuang;
+bukaRuang = function (id, nama) { pilihSub("chat"); document.getElementById("subChat").style.display = "none"; return _bukaRuang14(id, nama); };
+const _tutupRuang14 = tutupRuang;
+tutupRuang = function () { document.getElementById("subChat").style.display = ""; _tutupRuang14(); };
+pilihSub("chat");
+
+// ===== SATU PENCARIAN MESSENGER =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#chatKosong .section-title,#chatDaftarBox>.baris,#chatFilter,#chatHasil{display:none!important}#chatKosong{padding-top:16px}#cariSatu{width:100%;border-radius:30px;padding:13px 18px;margin-bottom:10px}.judulCari{color:#64748b;font-size:12px;letter-spacing:1px;margin:14px 0 6px}#hasilSatu button{display:flex;gap:12px;align-items:center;width:100%;background:none;color:#17243a;text-align:left;padding:10px 0}.bulat{width:42px;height:42px;border-radius:50%;background:#d5efee center/cover;display:flex;align-items:center;justify-content:center;flex:none}#izinCari{display:block;font-size:13px;color:#64748b;margin-bottom:10px}';
+  document.head.appendChild(c);
+})();
+document.getElementById("chatDaftar").insertAdjacentHTML("beforebegin", '<input id="cariSatu" type="search" placeholder="Cari nama, username, atau isi chat"><label id="izinCari"><input type="checkbox" id="izinNama"> Orang lain boleh menemukan saya lewat nama</label><div id="hasilSatu"></div>');
+let urutCari = 0;
+function tombolHasil(isi, klik) {
+  const b = document.createElement("button"); b.innerHTML = isi; b.onclick = klik;
+  document.getElementById("hasilSatu").appendChild(b);
+}
+function judulHasil(t) { document.getElementById("hasilSatu").insertAdjacentHTML("beforeend", '<div class="judulCari">' + t + '</div>'); }
+async function cariSatu() {
+  const q = document.getElementById("cariSatu").value.trim(), giliran = ++urutCari, hasil = document.getElementById("hasilSatu");
+  document.getElementById("chatDaftar").style.display = q ? "none" : "";
+  document.getElementById("izinCari").style.display = q ? "none" : "";
+  if (q.length < 2 || !sesi) { hasil.innerHTML = q ? "<p>Ketik minimal 2 huruf.</p>" : ""; return; }
+  const aman = q.replace(/[%_\\]/g, "\\$&");
+  const [o, m, d] = await Promise.all([
+    sb.rpc("cari_orang", { p: q }),
+    sb.from("pesan").select("*").ilike("isi", "%" + aman + "%").order("created_at", { ascending: false }).limit(30),
+    sb.rpc("daftar_chat")
+  ]);
+  if (giliran !== urutCari) return;
+  hasil.innerHTML = "";
+  if (o.error || m.error || d.error) { hasil.textContent = "Pencarian gagal."; return; }
+  if (o.data.length) judulHasil("ORANG");
+  o.data.forEach(function (x) {
+    const foto = /^https:\/\/[^"'() ]+$/.test(x.foto || "") ? ' style="background-image:url(' + x.foto + ')"' : "";
+    tombolHasil('<span class="bulat"' + foto + '>' + (foto ? "" : esc(x.nama.charAt(0).toUpperCase())) + '</span><b>' + esc(x.nama) + '</b>', function () { bukaRuang(x.id, x.nama); });
+  });
+  if (m.data.length) judulHasil("PESAN");
+  m.data.forEach(function (p) {
+    const id = p.dari === sesi.user.id ? p.ke : p.dari;
+    const a = d.data.find(function (y) { return y.id === id; }), nama = a ? a.nama : "Akun";
+    const mulai = Math.max(0, p.isi.toLowerCase().indexOf(q.toLowerCase()) - 30);
+    const potong = p.isi.slice(mulai, mulai + 120), i = potong.toLowerCase().indexOf(q.toLowerCase());
+    const teks = i < 0 ? esc(potong) : esc(potong.slice(0, i)) + "<b>" + esc(potong.slice(i, i + q.length)) + "</b>" + esc(potong.slice(i + q.length));
+    tombolHasil('<span style="flex:1">' + esc(nama) + ' <small style="float:right">' + new Date(p.created_at).toLocaleDateString("id-ID") + '</small><br><span style="font-weight:normal">' + teks + '</span></span>', function () { bukaRuang(id, nama); });
+  });
+  if (!o.data.length && !m.data.length) hasil.innerHTML = "<p>Tidak ditemukan.</p>";
+}
+document.getElementById("cariSatu").addEventListener("input", cariSatu);
+document.getElementById("izinNama").addEventListener("change", async function () {
+  const r = await sb.rpc("atur_bisa_dicari", { p: this.checked });
+  if (r.error) { this.checked = !this.checked; alert("Gagal menyimpan."); }
+});
+const _muatChat15 = muatChat;
+muatChat = async function () {
+  await _muatChat15();
+  if (!sesi) return;
+  const r = await sb.rpc("saya_bisa_dicari");
+  if (!r.error) document.getElementById("izinNama").checked = !!r.data;
+};
+
+// ===== TAB TEMAN =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#boxTeman{padding-bottom:90px}#boxTeman .kartuAksi{display:flex;gap:12px;align-items:center;width:100%;background:none;color:#17243a;text-align:left;padding:10px 0}#cariTeman{width:100%;border-radius:30px;padding:13px 18px;margin:8px 0}.barisTeman{display:flex;gap:8px;align-items:center;padding:8px 0}.barisTeman b{flex:1}.barisTeman button{padding:8px 12px}';
+  document.head.appendChild(c);
+})();
+document.getElementById("subChat").insertAdjacentHTML("beforeend", '<button data-sub="teman" onclick="pilihSub(\'teman\')">Teman</button>');
+document.getElementById("chatDaftarBox").insertAdjacentHTML("afterend", '<div id="boxTeman" style="display:none"><button class="kartuAksi" onclick="undangTeman()"><span class="bulat">' + garis('<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5"/>') + '</span><b>Undang teman Anda</b></button><button class="kartuAksi" onclick="document.getElementById(\'cariTeman\').focus()"><span class="bulat">' + garis('<circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>') + '</span><b>Tambah teman</b></button><input id="cariTeman" type="search" placeholder="Cari nama atau username"><div id="hasilTeman"></div><div id="daftarTeman"></div></div>');
+document.getElementById("boxTeman").appendChild(document.getElementById("izinCari"));
+let urutTeman = 0, temanData = [];
+const _pilihSub16 = pilihSub;
+pilihSub = function (k) {
+  _pilihSub16(k);
+  document.getElementById("boxTeman").style.display = k === "teman" ? "" : "none";
+  if (k === "teman") { document.getElementById("subSegera").style.display = "none"; muatTeman(); }
+};
+function barisTeman(wadah, x, status) {
+  const d = document.createElement("div"); d.className = "barisTeman";
+  d.innerHTML = '<span class="bulat">' + esc(x.nama.charAt(0).toUpperCase()) + '</span><b>' + esc(x.nama) + '</b>';
+  function tombol(teks, klik) { const b = document.createElement("button"); b.textContent = teks; b.onclick = klik; d.appendChild(b); }
+  if (status === "teman") { tombol("Chat", function () { bukaRuang(x.id, x.nama); }); tombol("Hapus", function () { if (confirm("Hapus teman ini?")) ubahTeman("hapus_teman", x.id); }); }
+  else if (status === "masuk") { tombol("Terima", function () { ubahTeman("tambah_teman", x.id); }); tombol("Tolak", function () { ubahTeman("hapus_teman", x.id); }); }
+  else if (status === "terkirim") tombol("Batalkan", function () { ubahTeman("hapus_teman", x.id); });
+  else tombol("Tambah", function () { ubahTeman("tambah_teman", x.id); });
+  wadah.appendChild(d);
+}
+async function ubahTeman(fungsi, id) {
+  const r = await sb.rpc(fungsi, { p: id });
+  if (r.error) { alert("Gagal. Akun mungkin diblokir atau batas harian tercapai."); return; }
+  await muatTeman(); await cariTemanBaru();
+}
+async function muatTeman() {
+  const el = document.getElementById("daftarTeman");
+  if (!sesi) { el.innerHTML = "<p>Masuk dulu untuk menambah teman.</p>"; return; }
+  const r = await sb.rpc("daftar_teman");
+  if (r.error) { el.textContent = "Daftar teman gagal dimuat."; return; }
+  temanData = r.data; el.innerHTML = "";
+  [["masuk", "PERMINTAAN MASUK"], ["teman", "TEMAN"], ["terkirim", "MENUNGGU DITERIMA"]].forEach(function (g) {
+    const isi = temanData.filter(function (x) { return x.status === g[0]; });
+    if (!isi.length) return;
+    el.insertAdjacentHTML("beforeend", '<div class="judulCari">' + g[1] + ' (' + isi.length + ')</div>');
+    isi.forEach(function (x) { barisTeman(el, x, g[0]); });
+  });
+}
+async function cariTemanBaru() {
+  const q = document.getElementById("cariTeman").value.trim(), el = document.getElementById("hasilTeman"), giliran = ++urutTeman;
+  if (q.length < 2 || !sesi) { el.innerHTML = ""; return; }
+  const r = await sb.rpc("cari_orang", { p: q });
+  if (giliran !== urutTeman) return;
+  el.innerHTML = r.error ? "<p>Pencarian gagal.</p>" : r.data.length ? "" : "<p>Tidak ditemukan.</p>";
+  if (!r.error) r.data.forEach(function (x) {
+    const t = temanData.find(function (y) { return y.id === x.id; });
+    barisTeman(el, x, t ? t.status : "");
+  });
+}
+document.getElementById("cariTeman").addEventListener("input", cariTemanBaru);
+async function undangTeman() {
+  const url = location.origin + location.pathname;
+  try { if (navigator.share) await navigator.share({ title: "Seputar Loker", url: url }); else { await navigator.clipboard.writeText(url); alert("Tautan disalin."); } } catch (e) {}
+}
+
+// ===== PROFIL BERANDA, KARTU AKUN, KELOLA AKUN =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#berandaPost>.section-title,#feed{display:none}#profilSaya,#isiKartu{max-width:620px;margin:0 auto}.atasProfil{display:flex;align-items:center;gap:18px}.atasProfil .bulat{width:86px;height:86px;font-size:32px}.angka{display:flex;flex:1;justify-content:space-around;text-align:center}.angka b{display:block;font-size:19px}.tombolProfil{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.tombolProfil button{flex:1;background:#e8edf4;color:#17243a}#kartuModal{z-index:3100}';
+  document.head.appendChild(c);
+})();
+document.getElementById("berandaPost").insertAdjacentHTML("afterbegin", '<div id="profilSaya"></div>');
+document.body.insertAdjacentHTML("beforeend", '<div class="modal" id="kartuModal"><div class="modal-content"><button class="close" onclick="tutupKartu()">Tutup</button><div id="isiKartu"></div></div></div>');
+function fotoBulat(nama, url) {
+  const aman = /^https:\/\/[^"'() ]+$/.test(url || "");
+  return '<span class="bulat"' + (aman ? ' style="background-image:url(' + url + ')"' : "") + '>' + (aman ? "" : esc((nama || "?").charAt(0).toUpperCase())) + '</span>';
+}
+function tambahTombol(wadah, teks, klik) { const b = document.createElement("button"); b.textContent = teks; b.onclick = klik; wadah.appendChild(b); }
+function tutupKartu() { document.getElementById("kartuModal").classList.remove("show"); }
+async function muatProfilSaya() {
+  const el = document.getElementById("profilSaya");
+  if (!sesi || !profil) { el.innerHTML = '<p>Masuk dulu untuk melihat profilmu.</p>'; return; }
+  const [p, t] = await Promise.all([sb.from("postingan").select("id", { count: "exact", head: true }).eq("user_id", sesi.user.id), sb.rpc("daftar_teman")]);
+  const data = t.data || [], hitung = function (k) { return data.filter(function (x) { return x.status === k; }).length; };
+  el.innerHTML = '<h3>' + esc(profil.nama || "Tanpa nama") + '</h3><div class="atasProfil">' + fotoBulat(profil.nama, profil.foto_url) + '<div class="angka"><div><b>' + (p.count || 0) + '</b>postingan</div><div><b>' + hitung("teman") + '</b>teman</div><div><b>' + hitung("masuk") + '</b>permintaan</div></div></div><p>' + esc(profil.bio || "") + '</p><div class="tombolProfil" id="aksiSaya"></div><p style="text-align:center;border-top:1px solid #e2e8f0;padding-top:24px">Postingan dan status masih dalam tahap pengembangan.</p>';
+  const w = document.getElementById("aksiSaya");
+  if (profil.is_admin || profil.role === "pemberi_kerja") tambahTombol(w, "Dasbor Anda", function () { bukaDasbor(); });
+  tambahTombol(w, "Edit profil", function () { bukaProfil(); });
+  tambahTombol(w, "Bagikan profil", undangTeman);
+  if (profil.is_admin) tambahTombol(w, "Kelola akun (admin)", bukaKelola);
+}
+async function bukaKartu(id) {
+  if (!sesi) { openAuth(); return; }
+  const el = document.getElementById("isiKartu");
+  el.textContent = "Memuat...";
+  document.getElementById("kartuModal").classList.add("show");
+  const [r, t] = await Promise.all([sb.rpc("profil_publik", { p: id }), sb.rpc("daftar_teman")]);
+  if (r.error || !r.data.length) { el.textContent = "Profil tidak tersedia."; return; }
+  const x = r.data[0], f = (t.data || []).find(function (y) { return y.id === id; }), status = f ? f.status : "";
+  el.innerHTML = '<div class="atasProfil">' + fotoBulat(x.nama, x.foto) + '<h3>' + esc(x.nama) + '</h3></div><p>' + esc(x.bio) + '</p><div class="tombolProfil" id="aksiKartu"></div>';
+  const w = document.getElementById("aksiKartu");
+  async function ubah(fungsi) { await ubahTeman(fungsi, id); await bukaKartu(id); }
+  if (status === "" || status === "masuk") tambahTombol(w, status ? "Terima pertemanan" : "Ajukan pertemanan", function () { ubah("tambah_teman"); });
+  if (status) tambahTombol(w, status === "masuk" ? "Tolak pertemanan" : status === "teman" ? "Hapus teman" : "Batalkan ajuan", function () { ubah("hapus_teman"); });
+  tambahTombol(w, "Laporkan nama", function () { laporAkun(id, "Nama akun tidak pantas"); });
+  tambahTombol(w, "Laporkan foto profil", function () { laporAkun(id, "Foto profil tidak pantas"); });
+}
+async function laporAkun(id, alasan) {
+  if (!confirm(alasan + ". Kirim laporan?")) return;
+  const r = await sb.rpc("lapor_akun", { p_jenis: "akun", p_id: id, p_alasan: alasan });
+  alert(r.error ? "Laporan gagal dikirim." : "Laporan terkirim.");
+}
+function bukaKelola() {
+  document.getElementById("isiKartu").innerHTML = '<h3>Kelola akun</h3><input id="cariAkun" placeholder="Cari nama atau username" style="width:100%;padding:10px"><div id="daftarAkun"></div>';
+  document.getElementById("cariAkun").addEventListener("input", muatAkun);
+  document.getElementById("kartuModal").classList.add("show");
+  muatAkun();
+}
+let urutAkun = 0;
+async function muatAkun() {
+  const giliran = ++urutAkun, r = await sb.rpc("admin_akun", { p: document.getElementById("cariAkun").value });
+  const el = document.getElementById("daftarAkun");
+  if (!el || giliran !== urutAkun) return;
+  el.innerHTML = r.error ? "<p>Gagal memuat akun.</p>" : "";
+  (r.data || []).forEach(function (x) {
+    const d = document.createElement("div"); d.className = "barisTeman";
+    d.innerHTML = fotoBulat(x.nama, x.foto) + '<b>' + esc(x.nama) + (x.banned ? " (diblokir)" : "") + (x.laporan > 0 ? '<br><small>' + Number(x.laporan) + ' laporan: ' + esc(x.alasan) + '</small>' : "") + '</b>';
+    tambahTombol(d, x.banned ? "Buka blokir" : "Blokir", async function () {
+      let h;
+      if (x.banned) h = await sb.rpc("admin_buka_banned", { p_id: x.id });
+      else {
+        const a = prompt("Alasan memblokir " + x.nama + ":", "Nama atau foto profil tidak pantas");
+        if (!a) return;
+        h = await sb.rpc("admin_ban", { p: x.id, p_alasan: a });
+      }
+      if (h.error) alert("Gagal."); else muatAkun();
+    });
+    el.appendChild(d);
+  });
+}
+const _barisTeman17 = barisTeman;
+barisTeman = function (wadah, x, status) {
+  _barisTeman17(wadah, x, status);
+  wadah.lastChild.querySelector("b").onclick = function () { bukaKartu(x.id); };
+};
+const _pilihPlus17 = pilihPlus;
+pilihPlus = function (p) { if (p === "status") { halamanSegera(); document.querySelector("#halSegera h2").textContent = "Status"; return; } _pilihPlus17(p); };
+const _halaman17 = halamanSegera;
+halamanSegera = function () { _halaman17(); document.querySelector("#halSegera h2").textContent = "Postingan"; };
+const _pilihTab17 = pilihTabUtama;
+pilihTabUtama = function (k) { _pilihTab17(k); if (k === "beranda") muatProfilSaya(); };
+const _authUI17 = updateAuthUI;
+updateAuthUI = function () { _authUI17(); muatProfilSaya(); };
+
+// ===== NAMA DAN USERNAME TIDAK BOLEH SAMA =====
+let urutCek = 0;
+function ketAkun(input) {
+  let k = document.getElementById(input.id + "Ket");
+  if (!k) { k = document.createElement("div"); k.id = input.id + "Ket"; k.style.cssText = "font-size:13px;margin:2px 0 10px"; input.insertAdjacentElement("afterend", k); }
+  return k;
+}
+async function periksaNama(input) {
+  const user = input.id === "pfUser", k = ketAkun(input), giliran = String(++urutCek);
+  input.dataset.cek = giliran;
+  if (user) input.value = input.value.replace(/[@\s]/g, "").toLowerCase();
+  const v = input.value.trim();
+  if (!v) { k.textContent = ""; return true; }
+  function tulis(teks, warna) { k.textContent = teks; k.style.color = warna; }
+  if (user && !/^[a-z0-9._]{3,20}$/.test(v)) { tulis("@" + v + " : 3-20 huruf kecil, angka, titik, atau garis bawah.", "#c0392b"); return false; }
+  const r = await sb.rpc(user ? "username_tersedia" : "nama_tersedia", { p: v });
+  if (input.dataset.cek !== giliran) return true;
+  if (r.error) { k.textContent = ""; return true; }
+  const apa = user ? "Username" : "Nama akun";
+  if (r.data) tulis((user ? "@" + v : v) + " bisa dipakai.", "#0c9c83");
+  else tulis(apa + " sudah terpakai, anda harus pakai " + apa.toLowerCase() + " lain.", "#c0392b");
+  return r.data;
+}
+document.addEventListener("input", function (e) {
+  if (["pfUser", "pfNama", "authNama"].indexOf(e.target.id) >= 0) periksaNama(e.target);
+});
+const _submitAuth18 = submitAuth;
+submitAuth = async function () {
+  const i = document.getElementById("authNama");
+  if (i && i.offsetParent && !(await periksaNama(i))) return;
+  return _submitAuth18();
+};
+const _simpanProfil18 = simpanProfil;
+simpanProfil = async function () {
+  const i = document.getElementById("pfNama");
+  if (i && !(await periksaNama(i))) return;
+  return _simpanProfil18();
+};
+const _muatProfil18 = muatProfilSaya;
+muatProfilSaya = async function () {
+  await _muatProfil18();
+  if (!sesi) return;
+  const r = await sb.from("profiles").select("username").eq("id", sesi.user.id).maybeSingle();
+  const h = document.querySelector("#profilSaya h3");
+  if (!h || r.error) return;
+  const lama = document.getElementById("atSaya"); if (lama) lama.remove();
+  h.insertAdjacentHTML("afterend", '<div id="atSaya" style="color:#0c9c83;margin:-6px 0 10px"></div>');
+  document.getElementById("atSaya").textContent = r.data && r.data.username ? "@" + r.data.username : "Belum punya username. Buat di Edit profil.";
+};
+muatProfilSaya();
+
+// ===== CHAT GAYA MESSENGER, MASA BAN, BERSIHKAN SAAT LOGOUT =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#chatRuang{position:fixed;inset:0;z-index:15;flex-direction:column;background:#eef3f8}#chatRuang:not([style*="none"]){display:flex!important}#chatKepala{display:flex;align-items:center;gap:10px;background:#123b72;color:#fff;padding:10px}#chatKepala button{background:none;color:#fff;font-size:24px;padding:4px 10px}#chatKepala b{flex:1}#chatKepala .bulat{color:#17243a}#chatMenu{position:absolute;right:8px;top:62px;background:#fff;border-radius:12px;box-shadow:0 8px 24px #0003;padding:6px;display:none;z-index:2}#chatMenu button{display:block;width:100%;background:none;color:#17243a;text-align:left;padding:10px 14px}#chatIsi{flex:1;height:auto;padding:10px}#chatIsi .bubble{background:#fff;color:#17243a;border-radius:12px;margin:4px 0;box-shadow:0 1px 2px #0002}#chatIsi .bubble.saya{background:#d6e9ff;color:#17243a;margin-left:auto}.jam{font-size:11px;color:#64748b;margin-left:8px;float:right;padding-top:6px}.jam .baca{color:#1d8cf8}.hari{width:fit-content;margin:10px auto;background:#fff;color:#64748b;font-size:12px;padding:4px 12px;border-radius:8px}#chatBawah{display:flex;gap:8px;padding:8px}#chatTeks{flex:1;border-radius:26px;padding:12px 18px;border:0}#chatBawah button{width:48px;height:48px;border-radius:50%;padding:0;background:#1d6fe0;color:#fff;flex:none}';
+  document.head.appendChild(c);
+})();
+const ruangChat = document.getElementById("chatRuang");
+ruangChat.innerHTML = '<div id="chatKepala"><button aria-label="Kembali" onclick="tutupRuang()">&#8592;</button><span class="bulat" id="chatAvatar"></span><b id="chatNama"></b><button aria-label="Menu" onclick="menuChat()">&#8942;</button></div><div id="chatMenu"><button onclick="menuChat();bukaKartu(lawan)">Lihat profil</button><button onclick="menuChat();laporChat()">Laporkan pesan</button><button onclick="aturLatar(\'kerja\')">Latar motif kerja</button><button onclick="aturLatar(\'titik\')">Latar titik</button><button onclick="aturLatar(\'polos\')">Latar polos</button></div><div id="chatIsi"></div><div id="chatBawah"><input id="chatTeks" maxlength="1000" placeholder="Pesan"><button aria-label="Kirim" onclick="kirimChat()">&#10148;</button></div>';
+document.getElementById("chatTeks").addEventListener("keydown", function (e) { if (e.key === "Enter") kirimChat(); });
+function menuChat() { const m = document.getElementById("chatMenu"); m.style.display = m.style.display === "block" ? "none" : "block"; }
+const MOTIF = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" fill="none" stroke="#c3d3e6" stroke-width="1.5"><path d="M14 24h28v20H14zM22 24v-5h12v5"/><path d="M104 16L76 27l11 4 4 12zM87 31l17-15"/><circle cx="30" cy="88" r="10"/><path d="M37 96l10 10M78 76h24v30H78zM83 85h14M83 93h14"/></svg>');
+function aturLatar(k) {
+  const el = document.getElementById("chatIsi");
+  el.style.backgroundImage = k === "kerja" ? 'url("' + MOTIF + '")' : k === "titik" ? "radial-gradient(#c3d3e6 1.5px, transparent 1.5px)" : "none";
+  el.style.backgroundSize = k === "titik" ? "22px 22px" : "auto";
+  try { localStorage.setItem("latarChat", k); } catch (e) {}
+  document.getElementById("chatMenu").style.display = "none";
+}
+let latarAwal = "kerja";
+try { latarAwal = localStorage.getItem("latarChat") || "kerja"; } catch (e) {}
+aturLatar(latarAwal);
+let tandaPesan = "";
+muatPesan = async function () {
+  const id = lawan; if (!id || !sesi) return;
+  const me = sesi.user.id;
+  const r = await sb.from("pesan").select("*").or("and(dari.eq." + me + ",ke.eq." + id + "),and(dari.eq." + id + ",ke.eq." + me + ")").order("created_at", { ascending: false }).limit(100);
+  if (r.error || id !== lawan) return;
+  pesanData = r.data;
+  const baru = id + r.data.map(function (m) { return m.id + m.dibaca; }).join(), el = document.getElementById("chatIsi");
+  if (baru === tandaPesan && el.children.length) return;
+  tandaPesan = baru;
+  let hari = "";
+  el.innerHTML = r.data.slice().reverse().map(function (m) {
+    const w = new Date(m.created_at), h = w.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    const pisah = h !== hari ? '<div class="hari">' + h + '</div>' : ""; hari = h;
+    const saya = m.dari === me;
+    return pisah + '<div class="bubble' + (saya ? " saya" : "") + '">' + esc(m.isi) + '<span class="jam">' + w.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + (saya ? ' <span class="' + (m.dibaca ? "baca" : "") + '">&#10003;&#10003;</span>' : "") + '</span></div>';
+  }).join("");
+  el.scrollTop = el.scrollHeight;
+  await sb.from("pesan").update({ dibaca: true }).eq("dari", id).eq("ke", me).eq("dibaca", false);
+};
+const _bukaRuang19 = bukaRuang;
+bukaRuang = function (id, nama) {
+  tandaPesan = ""; document.getElementById("chatAvatar").textContent = nama.charAt(0).toUpperCase();
+  document.getElementById("chatMenu").style.display = "none"; tutupKartu();
+  return _bukaRuang19(id, nama);
+};
+muatAkun = async function () {
+  const r = await sb.rpc("admin_akun", { p: document.getElementById("cariAkun").value }), el = document.getElementById("daftarAkun");
+  if (!el) return;
+  el.innerHTML = r.error ? "<p>Gagal memuat akun.</p>" : "";
+  (r.data || []).forEach(function (x) {
+    const d = document.createElement("div"); d.className = "barisTeman";
+    d.innerHTML = fotoBulat(x.nama, x.foto) + '<b>' + esc(x.nama) + (x.banned ? " (diblokir)" : "") + (x.laporan > 0 ? '<br><small>' + Number(x.laporan) + ' laporan: ' + esc(x.alasan) + '</small>' : "") + '</b>';
+    tambahTombol(d, x.banned ? "Buka blokir" : "Blokir", async function () {
+      let h;
+      if (x.banned) h = await sb.rpc("admin_buka_banned", { p_id: x.id });
+      else {
+        const a = prompt("Alasan memblokir " + x.nama + ":"); if (!a) return;
+        const b = prompt("Lama blokir: 3 sampai 8 (bulan), atau 0 untuk selamanya", "3"); if (b === null) return;
+        const n = Number(b.trim() === "" ? NaN : b);
+        if (!(n === 0 || (Number.isInteger(n) && n >= 3 && n <= 8))) { alert("Isi 0 atau angka 3 sampai 8."); return; }
+        h = await sb.rpc("admin_ban", { p: x.id, p_alasan: a, p_bulan: n });
+      }
+      if (h.error) alert("Gagal: " + h.error.message); else muatAkun();
+    });
+    el.appendChild(d);
+  });
+};
+const _authUI19 = updateAuthUI;
+updateAuthUI = function () {
+  _authUI19();
+  if (sesi) { sb.rpc("cek_ban").then(function (r) { if (r.data === true) { alert("Akunmu diblokir admin."); sb.auth.signOut(); } }); return; }
+  lawan = null; pesanData = []; temanData = []; tandaPesan = "";
+  ["daftarTeman", "hasilTeman", "hasilSatu", "chatDaftar", "chatIsi", "daftarAkun"].forEach(function (i) { const el = document.getElementById(i); if (el) el.innerHTML = ""; });
+  ["cariTeman", "cariSatu", "chatTeks"].forEach(function (i) { const el = document.getElementById(i); if (el) el.value = ""; });
+  ruangChat.style.display = "none"; document.getElementById("chatDaftarBox").style.display = ""; document.getElementById("subChat").style.display = ""; pilihSub("chat"); tutupKartu();
+};
+
+// ===== KOTAK LOWONGAN, WILAYAH, SCAM =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '.stats .stat{cursor:pointer}#halData{position:fixed;inset:0;z-index:9;background:#f5f7fb;overflow-y:auto;display:none}#halData.buka{display:block;animation:airHal .65s ease-out}@keyframes airHal{from{clip-path:circle(0 at var(--x) var(--y))}to{clip-path:circle(160% at var(--x) var(--y))}}#kepalaData{position:sticky;top:0;background:#123b72;color:#fff;display:flex;gap:10px;align-items:center;padding:10px;z-index:1}#kepalaData button{background:none;color:#fff;font-size:24px;padding:4px 10px}#isiData{max-width:620px;margin:0 auto;padding:12px 12px 90px}#isiData input{width:100%;border-radius:30px;padding:13px 18px;margin-bottom:12px}.petak{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px}.petak button{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#e8eef7;color:#17243a;text-align:left;padding:14px}.petak i{font-style:normal;font-size:26px}.pos{background:#fff;border:1px solid #e8edf4;border-radius:14px;margin-bottom:16px;overflow:hidden}.pos .atas{display:flex;gap:10px;align-items:center;padding:10px}.pos .gambar{width:100%;aspect-ratio:4/3;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:72px;background:linear-gradient(135deg,#cfe2fb,#d5efee)}.pos .bawah{padding:12px}.merah{background:#fdecec;border:1px solid #b02a2a;color:#7a1b1b;border-radius:12px;padding:12px;margin-bottom:14px}';
+  document.head.appendChild(c);
+})();
+const KERJA = [["Koki","🍳","koki|chef|masak"],["Helper","🧰","helper"],["Asisten","🗂️","asisten"],["Guru","🎓","guru|pengajar"],["Kuli bangunan","🧱","kuli|bangunan|tukang"],["Produksi","🏭","produksi|pabrik|operator"],["ART / Baby sitter","🧹","\\bart\\b|rumah tangga|baby ?sitter|pengasuh"],["Programmer","💻","program|developer"],["TNI","🎖️","\\btni\\b"],["Polisi","👮","polisi|polri"],["Pegawai","💼","pegawai|karyawan|staf"],["Pengawal","🛡️","pengawal|security|satpam"],["Pedagang","🛒","dagang|penjual"],["Kasir","🧾","kasir"],["Driver","🚚","driver|sopir|supir|kurir"],["Administrasi","📋","admin"],["Penjualan","🛍️","sales|penjualan|pramuniaga"],["Teknologi","🖥️","teknologi|\\bit\\b"]];
+const PROVINSI = "Aceh,Sumatera Utara,Sumatera Barat,Riau,Kepulauan Riau,Jambi,Sumatera Selatan,Kepulauan Bangka Belitung,Bengkulu,Lampung,DKI Jakarta,Jawa Barat,Banten,Jawa Tengah,DI Yogyakarta,Jawa Timur,Bali,Nusa Tenggara Barat,Nusa Tenggara Timur,Kalimantan Barat,Kalimantan Tengah,Kalimantan Selatan,Kalimantan Timur,Kalimantan Utara,Sulawesi Utara,Gorontalo,Sulawesi Tengah,Sulawesi Barat,Sulawesi Selatan,Sulawesi Tenggara,Maluku,Maluku Utara,Papua,Papua Barat,Papua Barat Daya,Papua Selatan,Papua Tengah,Papua Pegunungan".split(",");
+const pilihanKategori = document.getElementById("category");
+KERJA.forEach(function (k) {
+  if (![].some.call(pilihanKategori.options, function (o) { return o.text === k[0]; })) pilihanKategori.add(new Option(k[0]));
+});
+let semuaLoker = [];
+async function ambilLoker() {
+  const r = await sb.from("lowongan").select("*").order("created_at", { ascending: false }).limit(1000);
+  if (!r.error) semuaLoker = r.data;
+  try { await muatTanda(); } catch (e) {}
+  return !r.error;
+}
+function palsu(x) { const t = tanda[x.id]; return !!(t && (t.scam || t.akun_spam)); }
+function cocokKerja(x, k) { return x.category === k[0] || new RegExp(k[2], "i").test(x.title || ""); }
+function tempat(x) { return Object.keys(x).filter(function (n) { return /prov|alamat|address|kab|kec|kota|lokasi|location|wilayah/i.test(n); }).map(function (n) { return String(x[n] || ""); }).join(" ").toLowerCase(); }
+function diProvinsi(x, p) { const t = tempat(x), n = p.toLowerCase(); return t.indexOf(n) >= 0 && !(n === "riau" && t.indexOf("kepulauan riau") >= 0) && !(n === "papua" && /papua (barat|selatan|tengah|pegunungan)/.test(t)) && !(n === "maluku" && t.indexOf("maluku utara") >= 0); }
+document.body.insertAdjacentHTML("beforeend", '<div id="halData"><div id="kepalaData"><button aria-label="Kembali" onclick="mundurData()">&#8592;</button><b id="judulData"></b></div><div id="isiData"></div></div>');
+let jejak = [];
+function tampilData(judul, gambar) {
+  jejak.push([judul, gambar]);
+  document.getElementById("judulData").textContent = judul;
+  const el = document.getElementById("isiData"); el.innerHTML = ""; gambar(el);
+  document.getElementById("halData").scrollTop = 0;
+}
+function mundurData() {
+  jejak.pop();
+  const a = jejak.pop();
+  if (a) tampilData(a[0], a[1]); else document.getElementById("halData").classList.remove("buka");
+}
+function bukaDetailLoker(id) {
+  const i = jobs.findIndex(function (j) { return j.id === id; });
+  if (i < 0) { alert("Detail lowongan ini belum termuat. Muat ulang halaman."); return; }
+  showJob(i);
+}
+function daftarPos(el, data) {
+  el.insertAdjacentHTML("beforeend", '<input type="search" placeholder="Cari posisi, toko, atau wilayah"><div></div><button style="width:100%;display:none">Muat lebih banyak</button>');
+  const cari = el.querySelector("input"), wadah = cari.nextElementSibling, lagi = wadah.nextElementSibling;
+  let batas = 10;
+  function gambar() {
+    const q = cari.value.trim().toLowerCase();
+    const hasil = data.filter(function (x) { return !q || (x.title + " " + x.company + " " + tempat(x)).toLowerCase().indexOf(q) >= 0; });
+    wadah.innerHTML = hasil.length ? "" : "<p>Belum ada lowongan di sini.</p>";
+    hasil.slice(0, batas).forEach(function (x) {
+      const k = KERJA.find(function (y) { return cocokKerja(x, y); });
+      const foto = /^https:\/\/[^"'<> ]+$/.test(x.foto_url || "") ? '<img class="gambar" alt="Foto lowongan" src="' + esc(x.foto_url) + '">' : '<div class="gambar">' + (k ? k[1] : "💼") + '</div>';
+      const d = document.createElement("article"); d.className = "pos";
+      d.innerHTML = '<div class="atas"><span class="bulat">' + esc(String(x.company || "?").charAt(0).toUpperCase()) + '</span><div><b>' + esc(x.company) + '</b><br><small>' + esc(x.location) + '</small></div></div>' + foto + '<div class="bawah">' + (palsu(x) ? '<div class="merah">&#9888; SPAM / SCAM</div>' : "") + '<b>' + esc(x.title) + '</b><br>' + esc(x.salary || "Sesuai ketentuan") + '<br><small>' + esc(x.category) + ' · ' + esc(x.type) + '</small><p>' + esc(String(x.description || "").slice(0, 140)) + '</p><button style="width:100%">Lihat Detail</button></div>';
+      d.querySelector("button").onclick = function () { bukaDetailLoker(x.id); };
+      wadah.appendChild(d);
+    });
+    lagi.style.display = hasil.length > batas ? "" : "none";
+  }
+  cari.addEventListener("input", function () { batas = 10; gambar(); });
+  lagi.onclick = function () { batas += 10; gambar(); };
+  gambar();
+}
+function petak(el, judul, isi) {
+  el.insertAdjacentHTML("beforeend", '<h3>' + judul + '</h3><div class="petak"></div>');
+  const w = el.lastChild;
+  isi.forEach(function (p) {
+    const b = document.createElement("button");
+    b.innerHTML = '<span>' + esc(p[0]) + '<br><small>' + p[2] + ' lowongan</small></span><i>' + p[1] + '</i>';
+    b.onclick = p[3]; w.appendChild(b);
+  });
+}
+function halWilayah(el) {
+  function ubin(nama, data) { return [nama, "📍", data.length, function () { tampilData(nama, function (e) { daftarPos(e, data); }); }]; }
+  const daerah = Array.from(new Set(semuaLoker.map(function (x) { return x.location; }).filter(Boolean))).sort();
+  if (daerah.length) petak(el, "Daerah yang ada lowongan", daerah.map(function (d) { return ubin(d, semuaLoker.filter(function (x) { return x.location === d; })); }));
+  petak(el, "Jenis pekerjaan", KERJA.map(function (k) {
+    const data = semuaLoker.filter(function (x) { return cocokKerja(x, k); });
+    return [k[0], k[1], data.length, function () {
+      tampilData(k[0], function (e) {
+        if (k[0] === "TNI" || k[0] === "Polisi") e.insertAdjacentHTML("beforeend", '<div class="merah">Penerimaan TNI dan Polri hanya lewat jalur resmi dan tidak dipungut biaya. Jangan bayar siapa pun.</div>');
+        daftarPos(e, data);
+      });
+    }];
+  }));
+  petak(el, "Seluruh provinsi", PROVINSI.map(function (p) { return ubin(p, semuaLoker.filter(function (x) { return diProvinsi(x, p); })); }));
+}
+async function bukaData(jenis, ev) {
+  const h = document.getElementById("halData");
+  h.style.setProperty("--x", (ev ? ev.clientX : 200) + "px"); h.style.setProperty("--y", (ev ? ev.clientY : 200) + "px");
+  h.classList.add("buka"); jejak = [];
+  document.getElementById("isiData").textContent = "Memuat...";
+  if (!(await ambilLoker())) { document.getElementById("isiData").textContent = "Data gagal dimuat. Tekan panah untuk kembali."; return; }
+  if (jenis === 0) tampilData("Semua lowongan", function (el) { daftarPos(el, semuaLoker); });
+  else if (jenis === 1) tampilData("Wilayah", halWilayah);
+  else tampilData("Lowongan spam / scam", function (el) {
+    el.insertAdjacentHTML("beforeend", '<div class="merah">Seluruh loker di halaman ini ditandai palsu oleh admin sesuai dengan bukti dan data yang berlaku. Jangan transfer uang atau memberi data pribadi. Keberatan: laporan.report.01@gmail.com</div>');
+    daftarPos(el, semuaLoker.filter(palsu));
+  });
+}
+const kotak = document.querySelectorAll(".stats .stat");
+if (kotak.length >= 3) {
+  kotak[1].lastChild.textContent = "Wilayah";
+  kotak[2].innerHTML = '<strong id="totalScam" style="color:#b02a2a">0</strong>Scam';
+  [0, 1, 2].forEach(function (n) { kotak[n].onclick = function (e) { bukaData(n, e); }; });
+  ambilLoker().then(function () { document.getElementById("totalScam").textContent = semuaLoker.filter(palsu).length; });
+}
+
+// ===== SPAM DI BAWAH, DAFTAR CHAT BERFOTO, ANALISIS =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#chatDaftar .baris-chat{display:flex;gap:12px;align-items:center;width:100%;background:none;color:#17243a;text-align:left;padding:10px 0;border:0}.baris-chat .bulat{width:52px;height:52px}.baris-chat .tengah{flex:1;min-width:0}.baris-chat small{display:block;color:#64748b;font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.baris-chat .kanan{text-align:right;font-size:12px;color:#64748b}.lencana{display:inline-block;background:#1d6fe0;color:#fff;border-radius:12px;padding:2px 7px;margin-top:4px}.ringkas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}.ringkas div{background:#fff;border-radius:14px;padding:12px;font-size:12px;color:#64748b}.ringkas b{display:block;font-size:24px;color:#17243a}.grafik{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px}.batang{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:8px}.batang span{flex:1;min-height:2px;background:#1d6fe0;border-radius:4px 4px 0 0}';
+  document.head.appendChild(c);
+})();
+
+const daftarUtama = document.getElementById("jobList");
+function spamKeBawah() {
+  const kartu = Array.from(daftarUtama.querySelectorAll(".job"));
+  const urut = kartu.filter(function (k) { return k.textContent.indexOf("SPAM / SCAM") < 0; }).concat(kartu.filter(function (k) { return k.textContent.indexOf("SPAM / SCAM") >= 0; }));
+  if (urut.some(function (k, i) { return k !== kartu[i]; })) urut.forEach(function (k) { daftarUtama.appendChild(k); });
+}
+new MutationObserver(spamKeBawah).observe(daftarUtama, { childList: true, subtree: true });
+spamKeBawah();
+const _daftarPos21 = daftarPos;
+daftarPos = function (el, data) { _daftarPos21(el, data.slice().sort(function (a, b) { return palsu(a) - palsu(b); })); };
+
+const fotoAkun = {};
+async function ambilFoto(id) {
+  if (!(id in fotoAkun)) { const r = await sb.rpc("profil_publik", { p: id }); fotoAkun[id] = (!r.error && r.data[0] && r.data[0].foto) || ""; }
+  return fotoAkun[id];
+}
+let tandaDaftar = "";
+muatChat = async function () {
+  const el = document.getElementById("chatDaftar");
+  if (!sesi) { el.innerHTML = "<p>Masuk dulu untuk chat.</p>"; lawan = null; tandaDaftar = ""; return; }
+  const r = await sb.rpc("daftar_chat");
+  if (r.error) { el.textContent = "Chat gagal dimuat."; tandaDaftar = ""; return; }
+  await Promise.all(r.data.map(function (x) { return ambilFoto(x.id); }));
+  if (!sesi) return;
+  const izin = await sb.rpc("saya_bisa_dicari");
+  if (!izin.error) document.getElementById("izinNama").checked = !!izin.data;
+  const baru = sesi.user.id + JSON.stringify(r.data);
+  if (baru === tandaDaftar && el.children.length) return;
+  tandaDaftar = baru;
+  el.innerHTML = r.data.length ? "" : "<p>Belum ada percakapan.</p>";
+  r.data.forEach(function (x) {
+    const b = document.createElement("button"), w = new Date(x.waktu);
+    const waktu = w.toDateString() === new Date().toDateString() ? w.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : w.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "2-digit" });
+    b.className = "baris-chat";
+    b.innerHTML = fotoBulat(x.nama, fotoAkun[x.id]) + '<span class="tengah">' + esc(x.nama) + '<small>' + esc(x.isi) + '</small></span><span class="kanan">' + waktu + (x.baru > 0 ? '<br><span class="lencana">' + Number(x.baru) + '</span>' : "") + '</span>';
+    b.onclick = function () { bukaRuang(x.id, x.nama); };
+    el.appendChild(b);
+  });
+};
+function pasangFoto(el, nama, url) { if (url) el.outerHTML = fotoBulat(nama, url); }
+const _bukaRuang21 = bukaRuang;
+bukaRuang = function (id, nama) {
+  const hasil = _bukaRuang21(id, nama), a = document.getElementById("chatAvatar");
+  a.style.backgroundImage = "";
+  ambilFoto(id).then(function (f) { if (lawan === id && /^https:\/\/[^"'() ]+$/.test(f)) { a.style.backgroundImage = "url(" + f + ")"; a.textContent = ""; } });
+  return hasil;
+};
+const _barisTeman21 = barisTeman;
+barisTeman = function (wadah, x, status) {
+  _barisTeman21(wadah, x, status);
+  const bulat = wadah.lastChild.querySelector(".bulat");
+  ambilFoto(x.id).then(function (f) { pasangFoto(bulat, x.nama, f); });
+};
+
+const _showJob21 = showJob;
+showJob = function (index) {
+  _showJob21(index);
+  const job = jobs[index];
+  if (!job || !job.id || !sesi) return;
+  sb.rpc("minat", { p: job.id, p_jenis: "lihat", p_aktif: true }).then(function () {});
+  let b = document.getElementById("sukaLoker");
+  if (b) b.remove();
+  const isi = document.querySelector(".modal.show .modal-content");
+  if (!isi) return;
+  b = document.createElement("button"); b.id = "sukaLoker"; b.style.cssText = "width:100%;margin-top:8px;background:#e8edf4;color:#17243a";
+  let suka = false;
+  function tulis() { b.textContent = suka ? "\u2665 Disukai" : "\u2661 Suka lowongan ini"; }
+  async function kirim(aktif) { const r = await sb.rpc("minat", { p: job.id, p_jenis: "suka", p_aktif: aktif }); if (!r.error) { suka = !!r.data; tulis(); } }
+  tulis(); b.onclick = function () { kirim(!suka); };
+  isi.appendChild(b); kirim(null);
+};
+
+async function bukaAnalisis(periode) {
+  if (!sesi) return;
+  document.getElementById("dasborModal").classList.remove("show");
+  const h = document.getElementById("halData");
+  h.style.setProperty("--x", "50%"); h.style.setProperty("--y", "50%"); h.classList.add("buka"); jejak = [];
+  const r = await sb.rpc("analisis_loker", { p_periode: periode });
+  tampilData("Analisis lowongan", function (el) {
+    el.innerHTML = '<div id="subPeriode" style="display:flex;gap:8px"><button style="flex:1">Mingguan</button><button style="flex:1">Bulanan</button></div>';
+    const t = el.querySelectorAll("button");
+    t[0].onclick = function () { bukaAnalisis("minggu"); }; t[1].onclick = function () { bukaAnalisis("bulan"); };
+    t[periode === "minggu" ? 1 : 0].style.cssText += ";background:#e8edf4;color:#17243a";
+    if (r.error) { el.insertAdjacentHTML("beforeend", "<p>Analisis gagal dimuat.</p>"); return; }
+    const ukur = [["diterima", "Lamaran diterima"], ["dilihat", "Lowongan dilihat"], ["disukai", "Lowongan disukai"]];
+    el.insertAdjacentHTML("beforeend", '<div class="ringkas">' + ukur.map(function (u) { return '<div>' + u[1] + '<b>' + r.data.reduce(function (n, x) { return n + Number(x[u[0]]); }, 0) + '</b></div>'; }).join("") + '</div>');
+    ukur.forEach(function (u) {
+      const maks = Math.max.apply(null, [1].concat(r.data.map(function (x) { return Number(x[u[0]]); })));
+      el.insertAdjacentHTML("beforeend", '<div class="grafik"><b>' + u[1] + '</b><div class="batang">' + r.data.map(function (x) { return '<span style="height:' + (Number(x[u[0]]) / maks * 100) + '%" title="' + Number(x[u[0]]) + '"></span>'; }).join("") + '</div><div style="display:flex;gap:4px;font-size:10px;text-align:center">' + r.data.map(function (x) { return '<span style="flex:1">' + new Date(x.mulai + "T00:00").toLocaleDateString("id-ID", periode === "minggu" ? { day: "numeric", month: "numeric" } : { month: "short" }) + '<br><b>' + Number(x[u[0]]) + '</b></span>'; }).join("") + '</div></div>');
+    });
+    el.insertAdjacentHTML("beforeend", "<small>Data 3 bulan kalender terakhir. Lamaran diterima dihitung menurut tanggal melamar.</small>");
+  });
+}
+document.getElementById("dasborIsi").insertAdjacentHTML("beforebegin", '<button style="width:100%;margin-bottom:10px" onclick="bukaAnalisis(\'bulan\')">&#128202; Analisis lowongan</button>');
+
+// ===== TAMBAH TEMAN LEWAT QR =====
+document.getElementById("cariTeman").insertAdjacentHTML("beforebegin", '<button class="kartuAksi" onclick="bukaQR()"><span class="bulat">' + garis('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/>') + '</span><b>Kode QR saya</b></button><label class="kartuAksi" style="cursor:pointer"><span class="bulat">' + garis('<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/>') + '</span><b>Pindai QR</b><input id="fotoQR" type="file" accept="image/*" capture="environment" hidden></label>');
+let jamQR = null;
+function muatPustakaQR() {
+  return new Promise(function (ok, gagal) {
+    if (window.QRCode) return ok();
+    const t = document.createElement("script");
+    t.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+    t.onload = ok; t.onerror = gagal; document.head.appendChild(t);
+  });
+}
+async function bukaQR() {
+  if (!sesi) { openAuth(); return; }
+  clearInterval(jamQR);
+  const el = document.getElementById("isiKartu");
+  el.textContent = "Memuat...";
+  document.getElementById("kartuModal").classList.add("show");
+  const r = await sb.rpc("qr_saya");
+  if (r.error || !r.data.length) { el.textContent = "Kode QR gagal dibuat."; return; }
+  const kode = r.data[0].kode, habis = Date.now() + r.data[0].sisa * 1000;
+  el.innerHTML = '<h3 style="text-align:center">Kode QR saya</h3><div id="gambarQR" style="width:220px;margin:12px auto;background:#fff;padding:10px"></div><p style="text-align:center">Kode: <b>' + esc(kode) + '</b><br><small id="sisaQR"></small></p>';
+  try { await muatPustakaQR(); new QRCode(document.getElementById("gambarQR"), { text: location.origin + location.pathname + "#qr=" + kode, width: 200, height: 200 }); }
+  catch (e) { document.getElementById("gambarQR").textContent = "Gambar QR gagal dimuat. Pakai kodenya saja."; }
+  jamQR = setInterval(function () {
+    const teks = document.getElementById("sisaQR"), d = Math.ceil((habis - Date.now()) / 1000);
+    if (!teks || !sesi || !document.getElementById("kartuModal").classList.contains("show")) { clearInterval(jamQR); return; }
+    if (d <= 0) { bukaQR(); return; }
+    teks.textContent = "Berganti dalam " + Math.floor(d / 60) + ":" + String(d % 60).padStart(2, "0");
+  }, 500);
+}
+async function pakaiQR(isi) {
+  if (!sesi) { openAuth(); return false; }
+  const kode = String(isi).split("#qr=").pop().trim();
+  const r = await sb.rpc("cek_qr", { p: kode });
+  if (r.error || !r.data.length) { alert("Kode QR tidak berlaku atau sudah lewat 20 menit."); return true; }
+  const x = r.data[0];
+  if (!confirm("Tambahkan " + x.nama + " sebagai teman?")) return true;
+  const h = await sb.rpc("tambah_teman", { p: x.id });
+  alert(h.error ? "Gagal menambah teman." : "Permintaan terkirim ke " + x.nama + ".");
+  if (!h.error) muatTeman();
+  return true;
+}
+document.getElementById("fotoQR").addEventListener("change", async function () {
+  const f = this.files[0]; this.value = "";
+  if (!f) return;
+  let isi = "";
+  try { const d = new BarcodeDetector({ formats: ["qr_code"] }); const h = await d.detect(await createImageBitmap(f)); if (h.length) isi = h[0].rawValue; } catch (e) {}
+  if (!isi) isi = prompt("QR tidak terbaca. Ketik kode di bawah QR temanmu:");
+  if (isi) pakaiQR(isi);
+});
+let qrTertunda = location.hash.indexOf("#qr=") === 0 ? location.hash.slice(4) : "";
+function cobaQRTertunda() {
+  if (!qrTertunda || !sesi) return;
+  const k = qrTertunda; qrTertunda = "";
+  history.replaceState(null, "", location.pathname);
+  pakaiQR(k);
+}
+const _authUI22 = updateAuthUI;
+updateAuthUI = function () { _authUI22(); cobaQRTertunda(); };
+cobaQRTertunda();
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>
