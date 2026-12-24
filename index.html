@@ -3398,6 +3398,262 @@ updateAuthUI = function () {
   if (!sesi) { document.getElementById("tabIsi").innerHTML = ""; }
   else if (document.getElementById("berandaPost").style.display !== "none") tabBeranda(tabAktif);
 };
+
+// ===== STATUS DI BAWAH PROFIL, POSTING ULANG, DASBOR ALA IG =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#barisStatus{margin-top:14px}.aksi button.ulang{color:#0c9c83!important}.ds-kisi{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px}.ds-kotak{box-sizing:border-box;min-width:0;display:block;width:100%;background:#e8edf4;color:#17243a;border-radius:14px;padding:12px;text-align:left;font-weight:normal;font-size:13px}.ds-kotak b{display:block;font-size:24px}.ds-kanan{display:grid;gap:8px}.ds-fitur{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.ds-fitur .ds-kotak{min-height:92px}.ds-fitur i{display:block;font-style:normal;font-size:24px;margin-top:14px}.ds-batang{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:10px;border-bottom:3px solid #1d6fe0}.ds-batang span{flex:1;min-width:0;background:#1d6fe0;border-radius:3px 3px 0 0}';
+  document.head.appendChild(c);
+})();
+document.getElementById("profilSaya").after(document.getElementById("barisStatus"));
+IKON.ulang = '<path d="M17 2l4 4-4 4M21 6H8a4 4 0 00-4 4v1M7 22l-4-4 4-4M3 18h13a4 4 0 004-4v-1"/>';
+barisAksi = function (id) {
+  const t = stat[id] || {};
+  return ["suka", "lihat", "ulang", "bagikan", "simpan"].map(function (k) {
+    const on = t["saya_" + k];
+    return '<button class="' + (on ? "on " + k : "") + '" aria-label="' + k + '" title="' + (k === "ulang" ? "Posting ulang" : k) + '" onclick="aksi(\'' + id + '\',\'' + k + '\')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">' + IKON[k] + '</svg>' + Number(t[k] || 0) + '</button>';
+  }).join("");
+};
+const _aksi24 = aksi;
+aksi = async function (id, k) {
+  if (k !== "ulang") return _aksi24(id, k);
+  if (!sesi) { openAuth(); return; }
+  const r = (stat[id] || {}).saya_ulang ? await sb.from("reaksi").delete().eq("post_id", id).eq("jenis", k).eq("user_id", sesi.user.id) : await catat(id, k);
+  if (r && r.error) alert("Gagal posting ulang.");
+  await muatStat();
+};
+async function daftarReaksi(jenis) {
+  const el = document.getElementById("tabIsi"), giliran = ++urutBer;
+  el.textContent = "Memuat...";
+  const r = await sb.from("reaksi").select("post_id").eq("jenis", jenis);
+  const d = r.error || !r.data.length ? { data: [], error: r.error } : await sb.from("beranda").select("*").in("id", r.data.map(function (x) { return x.post_id; }));
+  if (giliran !== urutBer) return;
+  el.innerHTML = d.error ? "<p>Gagal memuat.</p>" : d.data.length ? "" : "<p>Belum ada postingan.</p>";
+  (d.data || []).forEach(function (p) {
+    const a = document.createElement("article"); a.className = "post";
+    a.innerHTML = '<b>' + esc(p.nama) + '</b>' + (p.teks ? '<p class="teks">' + esc(p.teks) + '</p>' : "") + (p.foto_url ? '<img class="isi" alt="Foto postingan" src="' + esc(p.foto_url) + '">' : "");
+    tambahTombol(a, jenis === "ulang" ? "Batalkan posting ulang" : "Hapus dari simpanan", async function () { await sb.from("reaksi").delete().eq("post_id", p.id).eq("jenis", jenis).eq("user_id", sesi.user.id); tabBeranda(jenis); });
+    el.appendChild(a);
+  });
+}
+const _tabBeranda24 = tabBeranda;
+tabBeranda = async function (k) {
+  if (k === "lain" || (k === "saya" && !pembuatLoker())) k = "post";
+  if (k !== "simpan" && k !== "ulang") return _tabBeranda24(k);
+  tabAktif = k;
+  document.querySelectorAll("#tabBer button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-b") === k); });
+  document.getElementById("feed").classList.remove("tampil");
+  if (!sesi) { document.getElementById("tabIsi").innerHTML = "<p>Masuk dulu.</p>"; return; }
+  await daftarReaksi(k);
+};
+function pembuatLoker() { return !!(sesi && profil && (profil.role === "pemberi_kerja" || profil.is_admin)); }
+function susunTab() {
+  const daftar = [["post", "Postingan"], ["simpan", "Disimpan"], ["ulang", "Posting ulang"]];
+  if (pembuatLoker()) daftar.unshift(["saya", "Loker saya"]);
+  document.getElementById("tabBer").innerHTML = daftar.map(function (t) { return '<button data-b="' + t[0] + '" class="' + (t[0] === tabAktif ? "on" : "") + '" onclick="tabBeranda(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("");
+}
+const _kartuDasbor24 = kartuDasbor;
+kartuDasbor = async function () {
+  await _kartuDasbor24();
+  const b = document.getElementById("kartuDasbor");
+  if (b) b.onclick = function () { bukaDasborSaya(30); };
+};
+async function bukaDasborSaya(hari) {
+  if (!sesi) { openAuth(); return; }
+  const h = document.getElementById("halData");
+  h.style.setProperty("--x", "50%"); h.style.setProperty("--y", "50%"); h.classList.add("buka"); jejak = [];
+  const [r, t] = await Promise.all([sb.rpc("dasbor_saya", { p_hari: hari }), sb.rpc("daftar_teman")]);
+  tampilData("Dasbor Anda", function (el) {
+    if (r.error) { el.innerHTML = "<p>Dasbor gagal dimuat.</p>"; return; }
+    const jumlah = function (k) { return r.data.reduce(function (n, x) { return n + Number(x[k]); }, 0); };
+    const teman = (t.data || []).filter(function (x) { return x.status === "teman"; }).length;
+    const maks = Math.max.apply(null, [1].concat(r.data.map(function (x) { return Number(x.lihat); })));
+    const tgl = function (x) { return x ? new Date(x.hari + "T00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : ""; };
+    el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><h3>Ringkasan</h3><select id="dsHari"><option value="7">7 hari</option><option value="30">30 hari</option><option value="90">90 hari</option></select></div><div class="ds-kisi"><div class="ds-kotak">Tayangan postingan<b>' + jumlah("lihat") + '</b><div class="ds-batang">' + r.data.map(function (x) { return '<span style="height:' + (Number(x.lihat) / maks * 100) + '%" title="' + tgl(x) + ': ' + Number(x.lihat) + '"></span>'; }).join("") + '</div><div style="display:flex;justify-content:space-between;font-size:11px"><span>' + tgl(r.data[0]) + '</span><span>' + tgl(r.data[r.data.length - 1]) + '</span></div></div><div class="ds-kanan"><div class="ds-kotak">Teman<b>' + teman + '</b></div><div class="ds-kotak">Postingan disukai<b>' + jumlah("suka") + '</b></div></div></div><h3>Fitur</h3><div class="ds-fitur"></div>';
+    const pilih = el.querySelector("#dsHari"); pilih.value = String(hari); pilih.onchange = function () { bukaDasborSaya(Number(this.value)); };
+    const w = el.querySelector(".ds-fitur");
+    function tutup() { h.classList.remove("buka"); }
+    function fitur(nama, ikon, klik) { const b = document.createElement("button"); b.className = "ds-kotak"; b.innerHTML = nama + "<i>" + ikon + "</i>"; b.onclick = klik; w.appendChild(b); }
+    fitur("Status akun", "&#9989;", function () { alert("Akunmu aktif."); });
+    ["post", "simpan", "ulang"].forEach(function (k, i) { fitur(["Postingan", "Disimpan", "Posting ulang"][i], ["&#128444;", "&#128278;", "&#128257;"][i], function () { tutup(); pilihTabUtama("beranda"); tabBeranda(k); }); });
+    if (pembuatLoker()) {
+      fitur("Analisis lowongan", "&#128200;", function () { bukaAnalisis("bulan"); });
+      fitur("Kelola lowongan", "&#128188;", function () { tutup(); bukaDasbor(); });
+    }
+  });
+}
+const _muatProfil24 = muatProfilSaya;
+muatProfilSaya = async function () { await _muatProfil24(); susunTab(); };
+tabAktif = "post";
+susunTab();
+
+// ===== BERANDA, CARI, NOTIFIKASI, PROFIL =====
+(function () {
+  const c = document.createElement("style");
+  c.textContent = '#notifLink{display:none!important}#secHome,#secCari,#secNotif{max-width:620px;margin:0 auto;padding:12px 12px 90px;display:none}#tabUtama button:active svg,#tabUtama .on svg{animation:pop .45s cubic-bezier(.3,1.8,.5,1)}@keyframes pop{0%{transform:scale(.6) rotate(-12deg)}60%{transform:scale(1.25)}100%{transform:scale(1)}}#dmBtn{background:none;color:#fff;padding:4px 8px;vertical-align:middle}#dmBtn:active{transform:scale(.8)}#cincinBaris{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px}#cincinBaris button{background:none;color:#17243a;padding:0;font-size:12px;font-weight:normal;flex:none;width:72px;overflow:hidden}#cincinBaris .lingkar{position:relative;width:66px;height:66px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center}#cincinBaris svg{position:absolute;inset:0}.kiriman{background:#fff;border:1px solid #e8edf4;border-radius:16px;padding:12px;margin-bottom:14px}.kiriman .atas{display:flex;gap:10px;align-items:center}.kiriman img.isi{width:100%;border-radius:12px;margin-top:8px}.kiriman .teks{white-space:pre-wrap;overflow-wrap:anywhere}.kiriman .tbl{display:flex;justify-content:space-around;border-top:1px solid #eef2f7;margin-top:8px}.kiriman .tbl button{background:none;color:#64748b;padding:8px}.kiriman .tbl button.on{color:#e0245e;animation:pop .45s}#cariAkunX{width:100%;border-radius:30px;padding:13px 18px}#subCari{display:flex;margin:10px 0;border-bottom:1px solid #e2e8f0}#subCari button{flex:1;background:none;color:#64748b;border-radius:0;border-bottom:3px solid transparent}#subCari button.on{color:#17243a;border-bottom-color:#1d6fe0}#kisi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}#kisi button{aspect-ratio:1;padding:4px;overflow:hidden;background:#e8edf4 center/cover;color:#17243a;font-weight:normal;font-size:12px;border-radius:0}';
+  document.head.appendChild(c);
+})();
+document.getElementById("berandaPost").insertAdjacentHTML("beforebegin", '<section id="secHome"><div id="cincinBaris"></div><div id="kirimanHome"></div></section><section id="secCari"><input id="cariAkunX" type="search" placeholder="Cari nama atau username"><div id="hasilAkunX"></div><div id="subCari"><button data-c="post">Postingan</button><button data-c="loker">Lowongan</button><button data-c="iklan">Iklan</button></div><div id="isiCari"></div></section><section id="secNotif"></section>');
+document.getElementById("barisStatus").style.display = "none";
+document.getElementById("cariTeman").style.display = "none";
+document.getElementById("hasilTeman").style.display = "none";
+const MENU = [["home", "Beranda", '<path d="M3 11l9-8 9 8M5 9.5V20a1 1 0 001 1h12a1 1 0 001-1V9.5M9.5 21v-6h5v6"/>'], ["cari", "Cari", '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'], ["notif", "Notifikasi", '<path d="M6 9a6 6 0 0112 0c0 7 3 7 3 8H3c0-1 3-1 3-8M10 21h4"/>'], ["beranda", "Profil", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
+document.getElementById("tabUtama").innerHTML = MENU.map(function (m) { return '<button data-tab="' + m[0] + '" aria-label="' + m[1] + '" onclick="pilihTabUtama(\'' + m[0] + '\')"><span>' + garis(m[2]) + '<b>' + m[1] + '</b></span></button>'; }).join("");
+document.getElementById("notifLink").insertAdjacentHTML("afterend", '<button id="dmBtn" aria-label="Messenger" onclick="pilihTabUtama(\'chat\')">' + garis('<path d="M21 3L3 10.500l7 3 3 7.500zM10 13.500L21 3"/>', 28) + '</button>');
+
+function warnaAkun(id) { let n = 0; for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 360; return "hsl(" + n + ",70%,45%)"; }
+function dilihatStatus() { try { return JSON.parse(localStorage.getItem("statusDilihat") || "[]"); } catch (e) { return []; } }
+function cincin(daftar) {
+  const n = daftar.length, baca = dilihatStatus(), K = 2 * Math.PI * 31, pjg = K / Math.max(n, 1);
+  return '<svg viewBox="0 0 66 66">' + daftar.map(function (p, i) { return '<circle cx="33" cy="33" r="31" fill="none" stroke-width="3" stroke="' + (baca.indexOf(p.id) >= 0 ? "#b8c2d0" : warnaAkun(p.pemilik)) + '" stroke-dasharray="' + (n > 1 ? pjg - 4 : K) + ' ' + K + '" stroke-dashoffset="' + (-i * pjg) + '" transform="rotate(-90 33 33)"/>'; }).join("") + '</svg>';
+}
+function buatStatus() { if (!sesi) { openAuth(); return; } bukaPost(); document.getElementById("psJenis").value = "story"; }
+function lihatStatus(daftar) {
+  const el = document.getElementById("isiKartu");
+  el.innerHTML = '<h3>' + esc(daftar[0].nama) + '</h3>' + daftar.slice().reverse().map(function (p) { return '<div class="kiriman">' + (p.teks ? '<p class="teks">' + esc(p.teks) + '</p>' : "") + (p.foto_url ? '<img class="isi" alt="Status" src="' + esc(p.foto_url) + '">' : "") + '<small>' + new Date(p.created_at).toLocaleString("id-ID") + '</small></div>'; }).join("");
+  document.getElementById("kartuModal").classList.add("show");
+  try { localStorage.setItem("statusDilihat", JSON.stringify(dilihatStatus().concat(daftar.map(function (p) { return p.id; })).slice(-300))); } catch (e) {}
+  muatHome();
+}
+let urutHome = 0;
+async function muatHome() {
+  const giliran = ++urutHome, baris = document.getElementById("cincinBaris"), wadah = document.getElementById("kirimanHome");
+  const [r, t] = await Promise.all([sb.from("beranda").select("*").order("created_at", { ascending: false }).limit(100), sesi ? sb.rpc("daftar_teman") : { data: [] }]);
+  if (giliran !== urutHome) return;
+  if (r.error) { wadah.textContent = "Beranda gagal dimuat."; return; }
+  const teman = (t.data || []).filter(function (x) { return x.status === "teman"; }).map(function (x) { return x.id; });
+  const data = r.data.filter(function (p) { return p.milik_saya || teman.indexOf(p.pemilik) >= 0; });
+  const cerita = data.filter(function (p) { return p.jenis === "story"; });
+  function bulatan(nama, daftar, foto, klik) {
+    const b = document.createElement("button");
+    b.innerHTML = '<div class="lingkar">' + cincin(daftar) + fotoBulat(nama, foto).replace('class="bulat"', 'class="bulat" data-x') + '</div>';
+    b.appendChild(document.createTextNode(nama)); b.querySelector(".bulat").style.cssText += ";width:54px;height:54px"; b.onclick = klik; baris.appendChild(b);
+  }
+  baris.innerHTML = "";
+  const punya = cerita.filter(function (p) { return p.milik_saya; });
+  bulatan("Status saya", punya, profil && profil.foto_url, punya.length ? function () { lihatStatus(punya); } : buatStatus);
+  if (punya.length) bulatan("+ Tambah", [], null, buatStatus);
+  teman.forEach(function (id) { const d = cerita.filter(function (p) { return p.pemilik === id; }); if (d.length) bulatan(d[0].nama, d, d[0].foto_profil, function () { lihatStatus(d); }); });
+  await gambarKiriman(wadah, data.filter(function (p) { return p.jenis === "post"; }).slice(0, 30), muatHome, "Belum ada postingan dari teman. Tambah teman atau buat postingan lewat tombol +.");
+}
+async function gambarKiriman(wadah, data, ulang, kosong) {
+  const ids = data.map(function (p) { return p.id; });
+  const [s2, k] = ids.length ? await Promise.all([sb.from("statistik").select("*").in("id", ids), sb.from("komentar_tampil").select("*").in("post_id", ids).order("created_at", { ascending: true })]) : [{ data: [] }, { data: [] }];
+  wadah.innerHTML = data.length ? "" : "<p>" + kosong + "</p>";
+  data.forEach(function (p) {
+    const t = (s2.data || []).find(function (x) { return x.id === p.id; }) || {}, km = (k.data || []).filter(function (x) { return x.post_id === p.id; });
+    const d = document.createElement("article"); d.className = "kiriman";
+    d.innerHTML = '<div class="atas">' + fotoBulat(p.nama, p.foto_profil) + '<div><b>' + esc(p.nama) + '</b><br><small>' + new Date(p.created_at).toLocaleString("id-ID") + (p.privasi === "teman" ? " · Teman" : p.privasi === "saya" ? " · Hanya saya" : "") + '</small></div></div>' + (p.teks ? '<p class="teks">' + esc(p.teks) + '</p>' : "") + (p.foto_url ? '<img class="isi" alt="Foto postingan" src="' + esc(p.foto_url) + '">' : "") + '<div class="tbl"><button class="' + (t.saya_suka ? "on" : "") + '">&#9829; ' + Number(t.suka || 0) + '</button><button>&#128172; ' + km.length + '</button><button>&#10150; Bagikan</button><button>' + (t.saya_simpan ? "&#9733;" : "&#9734;") + ' Simpan</button></div><div class="kom" style="display:none"></div>';
+    const tb = d.querySelectorAll(".tbl button"), kom = d.querySelector(".kom");
+    async function toggle(jenis, aktif) {
+      if (!sesi) { openAuth(); return; }
+      if (aktif) await sb.from("reaksi").delete().eq("post_id", p.id).eq("jenis", jenis).eq("user_id", sesi.user.id); else await catat(p.id, jenis);
+      await ulang();
+    }
+    tb[0].onclick = function () { toggle("suka", t.saya_suka); };
+    tb[3].onclick = function () { toggle("simpan", t.saya_simpan); };
+    tb[2].onclick = function () { aksi(p.id, "bagikan"); };
+    tb[1].onclick = function () { kom.style.display = kom.style.display ? "" : "none"; };
+    km.forEach(function (x) {
+      const b = document.createElement("div"); b.innerHTML = '<b>' + esc(x.nama) + '</b> ' + esc(x.isi) + ' ';
+      if (x.bisa_hapus) tambahTombol(b, "Hapus", async function () { await sb.from("komentar").delete().eq("id", x.id); await ulang(); });
+      kom.appendChild(b);
+    });
+    kom.insertAdjacentHTML("beforeend", '<div class="baris"><input maxlength="300" placeholder="Tulis komentar" style="flex:1"><button>Kirim</button></div>');
+    kom.querySelector(".baris button").onclick = async function () {
+      const i = kom.querySelector("input"), isi = i.value.trim();
+      if (!sesi) { openAuth(); return; }
+      if (!isi) return;
+      const h = await sb.from("komentar").insert({ post_id: p.id, isi: isi });
+      if (h.error) alert("Komentar gagal dikirim."); else await ulang();
+    };
+    wadah.appendChild(d);
+  });
+}
+let tabCari = "post";
+async function pilihCari(k) {
+  tabCari = k;
+  const el = document.getElementById("isiCari");
+  document.querySelectorAll("#subCari button").forEach(function (b) { b.classList.toggle("on", b.dataset.c === k); });
+  if (k === "iklan") { el.innerHTML = "<p>Iklan masih dalam tahap pengembangan.</p>"; return; }
+  if (k === "loker") { el.innerHTML = ""; await ambilLoker(); if (tabCari !== k) return; el.innerHTML = ""; tambahTombol(el, "Buka halaman lowongan lengkap", function () { pilihTabUtama("lowongan"); }); daftarPos(el, semuaLoker); return; }
+  const r = await sb.from("beranda").select("*").eq("jenis", "post").order("created_at", { ascending: false }).limit(60);
+  if (tabCari !== k) return;
+  const data = (r.data || []).filter(function (p) { return p.jenis === "post"; });
+  el.innerHTML = data.length ? '<div id="kisi"></div>' : "<p>Belum ada postingan.</p>";
+  data.forEach(function (p) {
+    const b = document.createElement("button");
+    if (/^https:\/\/[^"'() ]+$/.test(p.foto_url || "")) b.style.backgroundImage = "url(" + p.foto_url + ")"; else b.textContent = String(p.teks || "").slice(0, 60);
+    b.onclick = function () {
+      const w = document.getElementById("isiKartu");
+      document.getElementById("kartuModal").classList.add("show");
+      async function ulang() { await gambarKiriman(w, [p], ulang, ""); if (p.pemilik && !p.milik_saya) tambahTombol(w, "Lihat profil", function () { bukaKartu(p.pemilik); }); }
+      ulang();
+    };
+    document.getElementById("kisi").appendChild(b);
+  });
+}
+document.querySelectorAll("#subCari button").forEach(function (b) { b.onclick = function () { pilihCari(b.dataset.c); }; });
+let urutAkunX = 0;
+document.getElementById("cariAkunX").addEventListener("input", async function () {
+  const q = this.value.trim(), el = document.getElementById("hasilAkunX"), giliran = ++urutAkunX;
+  if (q.length < 2) { el.innerHTML = ""; return; }
+  if (!sesi) { el.innerHTML = "<p>Masuk dulu untuk mencari akun.</p>"; return; }
+  const [r] = await Promise.all([sb.rpc("cari_orang", { p: q }), muatTeman()]);
+  if (giliran !== urutAkunX) return;
+  el.innerHTML = r.error || !r.data.length ? "<p>Tidak ditemukan.</p>" : "";
+  (r.data || []).forEach(function (x) { const f = temanData.find(function (y) { return y.id === x.id; }); barisTeman(el, x, f ? f.status : ""); });
+});
+async function muatNotif() {
+  const el = document.getElementById("secNotif");
+  if (!sesi) { el.innerHTML = "<p>Masuk dulu untuk melihat notifikasi.</p>"; return; }
+  const r = await sb.rpc("notif_sosial");
+  el.innerHTML = "<h3>Lamaran</h3>";
+  tambahTombol(el, "Buka kotak masuk lamaran", function () { document.getElementById("notifLink").click(); });
+  el.insertAdjacentHTML("beforeend", "<h3>Postingan</h3>" + (r.error ? "<p>Gagal memuat.</p>" : r.data.length ? r.data.map(function (n) { return '<div class="kiriman"><b>' + esc(n.nama) + '</b> ' + (n.jenis === "suka" ? "menyukai postinganmu" : "berkomentar") + ': ' + esc(n.isi) + '<br><small>' + new Date(n.waktu).toLocaleString("id-ID") + '</small></div>'; }).join("") : "<p>Belum ada notifikasi.</p>"));
+}
+document.getElementById("psTeks").insertAdjacentHTML("beforebegin", '<select id="psPrivasi"><option value="publik">Publik</option><option value="teman">Teman saja</option><option value="saya">Hanya saya</option></select>');
+kirimPost = async function () {
+  const st = document.getElementById("psStatus"), tombol = document.getElementById("psKirim");
+  const teks = document.getElementById("psTeks").value.trim(), f = document.getElementById("psFoto").files[0];
+  if (!sesi) { st.textContent = "Masuk dulu."; return; }
+  if (!teks && !f) { st.textContent = "Isi tulisan atau pilih foto."; return; }
+  tombol.disabled = true; st.textContent = "Mengirim...";
+  let path = null;
+  try {
+    let url = null;
+    if (f) {
+      path = sesi.user.id + "/" + Date.now() + ".jpg";
+      const up = await sb.storage.from("postingan").upload(path, await kecilkanFoto(f), { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      url = SUPABASE_URL + "/storage/v1/object/public/postingan/" + path;
+    }
+    const r = await sb.from("postingan").insert({ jenis: document.getElementById("psJenis").value, teks: teks || null, foto_url: url, privasi: document.getElementById("psPrivasi").value });
+    if (r.error) throw r.error;
+    document.getElementById("psTeks").value = ""; document.getElementById("psFoto").value = "";
+    tutupPost(); pilihTabUtama("home");
+  } catch (e) {
+    if (path) await sb.storage.from("postingan").remove([path]);
+    st.textContent = /batas_postingan/.test(String(e.message)) ? "Batas 10 postingan per hari sudah tercapai." : "Gagal mengirim. Jangan menulis KTP/KK/NIK/NPWP.";
+  }
+  tombol.disabled = false;
+};
+pilihPlus = function (p) { if (p === "loker") { bukaPasang(); return; } tutupMenuPlus(); buatStatus(); };
+const _muatPost25 = muatPost;
+muatPost = async function () { await _muatPost25(); document.querySelectorAll("#feed article").forEach(function (a, i) { a.style.display = posData[i] && posData[i].milik_saya ? "" : "none"; }); };
+const _pilihTab25 = pilihTabUtama;
+pilihTabUtama = function (k) {
+  _pilihTab25(k);
+  ["home", "cari", "notif"].forEach(function (n) { document.getElementById("sec" + n.charAt(0).toUpperCase() + n.slice(1)).style.display = k === n ? "block" : "none"; });
+  if (k === "home") muatHome(); if (k === "cari") pilihCari(tabCari); if (k === "notif") muatNotif();
+};
+const _authUI25 = updateAuthUI;
+updateAuthUI = function () {
+  _authUI25();
+  document.getElementById("hasilAkunX").innerHTML = ""; document.getElementById("secNotif").innerHTML = "";
+  if (document.getElementById("secHome").style.display === "block") muatHome();
+};
+pilihTabUtama("home");
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>
