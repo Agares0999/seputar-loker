@@ -3949,7 +3949,7 @@ function yakinHapus() {
 }
 
 // ===== PATCH_34: KOPI, ANIMASI KLIK DAN PINDAH HALAMAN =====
-const LINK_DONASI = "";
+const LINK_DONASI = "https://saweria.co/NAMA";
 const IKON_KOPI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2.5v3M12.5 2.5v3M3 22h16"/></svg>';
 function traktirKopi() {
   if (LINK_DONASI.indexOf("https://") === 0) window.open(LINK_DONASI, "_blank", "noopener");
@@ -3988,6 +3988,38 @@ pilihTabUtama = function () {
     m.animate([{ opacity: 0, translate: "0 18px" }, { opacity: 1, translate: "0 0" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
   return hasil;
 };
+
+// ===== PATCH_35: IKON MENU SERAGAM =====
+;(function () {
+  const IKON = {
+    "👤": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6",
+    "🔒": "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
+    "🌐": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+    "♿": "M12 6a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M4 8l8 2 8-2M12 10v5M8 21l4-6 4 6",
+    "🌙": "M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z",
+    "🔤": "M4 7V5h16v2M12 5v14M9 19h6",
+    "ℹ": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 7.5v.01",
+    "📄": "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6",
+    "🚪": "M14 4H5v16h9M10 12h11M17 8l4 4-4 4",
+    "🔑": "M10 4h9v16h-9M3 12h11M10 8l4 4-4 4",
+    "🗑": "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"
+  };
+  const c = document.createElement("style");
+  c.textContent = "#laci button svg{width:20px;height:20px;vertical-align:-4px;margin-right:4px}";
+  document.head.appendChild(c);
+  const m = document.getElementById("laci");
+  function ganti() {
+    m.querySelectorAll("button").forEach(function (b) {
+      const t = b.textContent;
+      const e = Object.keys(IKON).find(function (k) { return t.startsWith(k); });
+      if (!e) return;
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + IKON[e] + '"/></svg> ';
+      b.appendChild(document.createTextNode(t.replace(/^[^A-Za-z]+/, "")));
+    });
+  }
+  new MutationObserver(ganti).observe(m, { childList: true });
+  ganti();
+})();
 </script>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </body>
